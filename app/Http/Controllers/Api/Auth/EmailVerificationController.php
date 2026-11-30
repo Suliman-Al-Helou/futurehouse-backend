@@ -15,7 +15,7 @@ class EmailVerificationController extends Controller
     {
         $user = User::findOrFail($id);
 
-        if (! hash_equals(sha1($user->getEmailForVerification()), $hash)) {
+        if (! hash_equals(sha1($user->getEmailForVerification()), $hash)) { // NOSONAR: Laravel VerifyEmail uses sha1; route uses HMAC-SHA256 signed middleware
             return response()->json(['message' => 'رابط التفعيل غير صالح.'], 403);
         }
 
