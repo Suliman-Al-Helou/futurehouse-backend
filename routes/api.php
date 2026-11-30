@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\Instructor\InstructorProfileController;
 use App\Http\Controllers\Api\Instructor\InstructorSectionController;
 use App\Http\Controllers\Api\Instructor\InstructorTaskController;
 use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProgressController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\UserController;
@@ -51,6 +52,10 @@ Route::get('/instructors/{id}', [AdminInstructorController::class, 'show']);
 Route::get('/faqs', [AdminFaqController::class, 'index']);
 // ─── Protected ────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::put('/users/{user}', [UserController::class, 'update']);
