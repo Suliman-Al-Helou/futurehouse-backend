@@ -1,0 +1,19 @@
+#!/usr/bin/env sh
+set -e
+
+branch=$(git symbolic-ref --short HEAD 2>/dev/null || echo "")
+if [ "$branch" = "main" ] || [ "$branch" = "master" ]; then
+  echo "❌ [pre-commit] Direct commits to '$branch' are blocked. Use a feature/docs branch."
+  exit 1
+fi
+
+git diff --cached --check
+
+staged=$(git diff --cached --name-only --diff-filter=ACMR)
+[ -z "$staged" ] && exit 0
+
+if echo "$staged" | grep -qvE '^docs/|\.md$|^\.githooks/|^\.agents/'; then
+  php artisan test
+else
+  echo "ℹ️ [pre-commit] Docs/skills/hook-only change detected; skipping test suite."
+fi

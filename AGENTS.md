@@ -38,3 +38,13 @@ Before declaring any task complete, you MUST verify:
 3. **Input Bounds**: Always enforce strict upper limits (e.g., max 20 for dropdowns, max 50 for pagination) on query parameters.
 4. **Symmetric Testing**: Every validation rule must be tested on BOTH Create (`POST`) and Update (`PUT/PATCH`) endpoints.
 5. **Self-Review**: Run `git diff` and review your own changes for security flaws before reporting completion.
+
+---
+
+# 📋 FEATURE, QA & INCIDENT PROTOCOL (MANDATORY GATES)
+
+- **Session-Start Branch Gate**: Inspect `git status -sb` across both repos on turn 1; ask whether to branch `<type>/<SUL-XX>-<slug>` from `main` or stay on the current branch, with a recommendation and reason.
+- **New Feature or Major Flow (`feat`)**: Follow `docs/FEATURE_WORKFLOW.md` strictly in order (`Risk Triage + /ponytail` -> `ADR Check + Evidence-Backed /grill-with-docs` -> `/to-spec` in `docs/specs/` & Linear -> `/to-tickets` in Linear -> `/tdd`).
+- **Testing & Pre-Commit Gate**: Follow `docs/TESTING_PROTOCOL.md` before any `git commit` (`PASS = exit 0` on `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, `php artisan test`, and `git diff --check`; otherwise `COMMIT BLOCKED`).
+- **Incident & `/retro` Loop**: Whenever a bug or unexpected failure occurs, check `docs/INCIDENT_LOG.md` first; after fixing and adding a regression test, log the root cause in `docs/INCIDENT_LOG.md` and run `/retro` to convert mechanical errors into automated checks.
+- **Milestone Tag Stop-Gate**: When a major change (defined in `docs/TESTING_PROTOCOL.md`) merges to `main`, STOP and ask for approval to create a matching `vX.Y.Z` annotated tag on both repos.
