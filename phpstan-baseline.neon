@@ -25,34 +25,10 @@ parameters:
 			path: app/Http/Controllers/Api/Admin/AdminZoomMeetingController.php
 
 		-
-			message: '#^Relation ''course'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Api/Admin/EnrollmentController.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
-			count: 2
-			path: app/Http/Controllers/Api/Admin/EnrollmentController.php
-
-		-
 			message: '#^Relation ''enrollments'' is not found in App\\Models\\User model\.$#'
 			identifier: larastan.relationExistence
 			count: 3
 			path: app/Http/Controllers/Api/AdminController.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Enrollment\:\:\$course\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/EnrollmentController.php
-
-		-
-			message: '#^Relation ''course'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Http/Controllers/Api/EnrollmentController.php
 
 		-
 			message: '#^Access to an undefined property App\\Models\\UserLessonProgress\:\:\$lesson\.$#'
@@ -103,12 +79,6 @@ parameters:
 			path: app/Http/Controllers/Api/TaskController.php
 
 		-
-			message: '#^Access to an undefined property App\\Models\\Enrollment\:\:\$course\.$#'
-			identifier: property.notFound
-			count: 1
-			path: app/Http/Controllers/Api/ZoomMeetingController.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\ZoomMeeting\:\:\$course\.$#'
 			identifier: property.notFound
 			count: 1
@@ -123,12 +93,6 @@ parameters:
 		-
 			message: '#^Parameter \#1 \$callback of method Illuminate\\Database\\Eloquent\\Collection\<int,App\\Models\\ZoomMeeting\>\:\:map\(\) contains unresolvable type\.$#'
 			identifier: argument.unresolvableType
-			count: 1
-			path: app/Http/Controllers/Api/ZoomMeetingController.php
-
-		-
-			message: '#^Relation ''course'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
 			count: 1
 			path: app/Http/Controllers/Api/ZoomMeetingController.php
 
@@ -803,24 +767,6 @@ parameters:
 			identifier: nullsafe.neverNull
 			count: 2
 			path: app/Queries/StudentDashboardQuery.php
-
-		-
-			message: '#^Access to an undefined property App\\Models\\Enrollment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Enrollment\>\:\:\$course\.$#'
-			identifier: property.notFound
-			count: 2
-			path: app/Services/EnrollmentService.php
-
-		-
-			message: '#^Relation ''course'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/EnrollmentService.php
-
-		-
-			message: '#^Relation ''user'' is not found in App\\Models\\Enrollment model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Services/EnrollmentService.php
 
 		-
 			message: '#^Called ''env'' outside of the config directory which returns null when the config is cached, use ''config''\.$#'

@@ -87,3 +87,18 @@ A specialized `VideoAsset` categorized with `type: recording` and bound to a com
 _Avoid_: Zoom archive, Lesson duplicate.
 
 
+
+## Engagement & Drop-off Detection Domain Terms
+
+**Enrollment Engagement Status**:
+A mutually exclusive classification of a student's current activity state within a specific course enrollment, derived from completion percentage and time elapsed since the last recorded interaction:
+- **Completed (`مكتمل`)**: The student has finished 100% of currently available lessons in the course; excluded from inactivity alerts.
+- **Not Started (`لم يبدأ`)**: Enrolled for `<= 3` days and has not opened the first lesson.
+- **Active (`نشط`)**: Last recorded course interaction occurred `< 3` days ago.
+- **At Risk (`شبه خامل`)**: No recorded course interaction for `3–7` days (or `> 3` days since enrollment/new lesson addition without opening it).
+- **Stalled (`خامل / متوقف`)**: No recorded course interaction for `> 7` days.
+_Avoid_: Overlapping status labels (e.g., "متأخر" as a separate state), global user-level inactivity (must be per-enrollment).
+
+**Drop-off Point**:
+The specific lesson (or task) where a `Stalled` or `At Risk` student stopped progressing, which—due to sequential lesson unlocking—is always the first incomplete lesson in the curriculum.
+_Avoid_: Last-opened arbitrary lesson.
