@@ -15,6 +15,7 @@ use App\Models\VideoAsset;
 use App\Models\ZoomMeeting;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\URL;
 use Laravel\Sanctum\Sanctum;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -46,10 +47,12 @@ class RoleEndpointMatrixTest extends TestCase
             'POST api/auth/register' => ['POST', 'api/auth/register', 422, 422, true],
             'POST api/auth/login' => ['POST', 'api/auth/login', 422, 422, true],
             'POST api/auth/google' => ['POST', 'api/auth/google', 422, 422, true],
+            'GET api/email/verify/{id}/{hash}' => ['GET', 'api/email/verify/{id}/{hash}', 200, 200, true],
 
             // ─── Student Protected Endpoints ──────────────────────────────
             'GET api/auth/me' => ['GET', 'api/auth/me', 401, 200, true],
             'POST api/auth/logout' => ['POST', 'api/auth/logout', 401, 200, true],
+            'POST api/email/verification-notification' => ['POST', 'api/email/verification-notification', 401, 200, true],
             'GET api/dashboard/stats' => ['GET', 'api/dashboard/stats', 401, 200, true],
             'PUT api/users/{user}' => ['PUT', 'api/users/{user}', 401, 200, true],
             'POST api/courses/{course}/enroll' => ['POST', 'api/courses/{course}/enroll', 401, 200, true],
@@ -306,6 +309,18 @@ class RoleEndpointMatrixTest extends TestCase
 
     private function resolveUri(string $uri, array $f): string
     {
+        if ($uri === 'api/email/verify/{id}/{hash}') {
+            return URL::temporarySignedRoute(
+                'verification.verify',
+                now()->addMinutes(60),
+                [
+                    'id' => $f['student']->id,
+                    'hash' => sha1($f['student']->getEmailForVerification()),
+                ],
+                true
+            );
+        }
+
         if ($uri === 'api/courses/{course}/enroll') {
             $courseId = (string) $f['unenrolledCourse']->id;
         } else {

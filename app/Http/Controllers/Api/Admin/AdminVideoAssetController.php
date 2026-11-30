@@ -219,18 +219,16 @@ class AdminVideoAssetController extends Controller
     {
         $request->validate([
             'code' => ['required', 'string'],
-            'state' => ['nullable', 'string'],
+            'state' => ['required', 'string'],
         ]);
 
-        $state = $request->input('state');
-        if ($state && $state !== 'youtube_callback' && ! Cache::has("yt_oauth_state_{$state}")) {
+        $state = (string) $request->input('state');
+        $expectedUserId = Cache::pull("yt_oauth_state_{$state}");
+        if (! $expectedUserId || ($request->user()?->id && $expectedUserId !== $request->user()->id)) {
             return response()->json(['message' => 'رمز التحقق (CSRF State) منتهي الصلاحية أو غير صالح.'], 403);
         }
         try {
             $result = $this->youtubeService->handleCallback($request->input('code'));
-            if ($state && Cache::has("yt_oauth_state_{$state}")) {
-                Cache::forget("yt_oauth_state_{$state}");
-            }
 
             return response()->json($result);
         } catch (\Throwable $e) {

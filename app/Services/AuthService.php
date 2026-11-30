@@ -115,6 +115,12 @@ final class AuthService
                 }
             }
 
+            if (! $user->is_active) {
+                throw new AuthenticationException('تم تعطيل هذا الحساب، يرجى التواصل مع الإدارة');
+            }
+
+            $user->tokens()->delete();
+
             // توليد توكن Sanctum
             $token = $user->createToken('auth_token')->plainTextToken;
 

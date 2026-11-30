@@ -10,6 +10,7 @@ use App\Http\Controllers\Api\Admin\LessonController as AdminLessonController;
 use App\Http\Controllers\Api\Admin\SectionController as AdminSectionController;
 use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\Auth\AuthController;
+use App\Http\Controllers\Api\Auth\EmailVerificationController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\DashboardController;
@@ -24,10 +25,27 @@ use App\Http\Controllers\Api\ProgressController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ZoomMeetingController;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
 
 // ─── Health ──────────────────────────────────────────────
-Route::get('/health', fn () => response()->json(['status' => 'ok']));
+Route::get('/health', function () {
+    try {
+        DB::connection()->getPdo();
+
+        return response()->json([
+            'status' => 'ok',
+            'database' => 'ok',
+            'timestamp' => now()->toISOString(),
+        ]);
+    } catch (Throwable) {
+        return response()->json([
+            'status' => 'error',
+            'database' => 'down',
+            'timestamp' => now()->toISOString(),
+        ], 503);
+    }
+});
 
 // ─── Auth (Public) ────────────────────────────────────────
 Route::prefix('auth')->group(function () {
@@ -49,8 +67,14 @@ Route::middleware('throttle:courses-public')->group(function () {
 Route::get('/instructors', [AdminInstructorController::class, 'index']);
 Route::get('/instructors/{id}', [AdminInstructorController::class, 'show']);
 Route::get('/faqs', [AdminFaqController::class, 'index']);
+Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+    ->middleware(['signed', 'throttle:6,1'])
+    ->name('verification.verify');
 // ─── Protected ────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')
+        ->name('verification.send');
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::put('/users/{user}', [UserController::class, 'update']);
