@@ -21,6 +21,7 @@ use App\Http\Controllers\Api\Instructor\InstructorProfileController;
 use App\Http\Controllers\Api\Instructor\InstructorSectionController;
 use App\Http\Controllers\Api\Instructor\InstructorTaskController;
 use App\Http\Controllers\Api\LessonController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProgressController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\UserController;
