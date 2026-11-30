@@ -54,6 +54,9 @@ Route::get('/faqs', [AdminFaqController::class, 'index']);
 Route::get('/courses/{course}/reviews', [CourseReviewController::class, 'index']);
 // ─── Protected ────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
     Route::post('/courses/{course}/reviews', [CourseReviewController::class, 'store']);
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/auth/me', [AuthController::class, 'me']);
