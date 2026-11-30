@@ -69,11 +69,16 @@ Route::middleware('throttle:courses-public')->group(function () {
 Route::get('/instructors', [AdminInstructorController::class, 'index']);
 Route::get('/instructors/{id}', [AdminInstructorController::class, 'show']);
 Route::get('/faqs', [AdminFaqController::class, 'index']);
+Route::get('/courses/{course}/reviews', [CourseReviewController::class, 'index']);
 Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
     ->middleware(['signed', 'throttle:6,1'])
     ->name('verification.verify');
 // ─── Protected ────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/notifications', [NotificationController::class, 'index']);
+    Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
+    Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
+    Route::post('/courses/{course}/reviews', [CourseReviewController::class, 'store']);
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
         ->middleware('throttle:6,1')
         ->name('verification.send');
