@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\Instructor\InstructorCourseController;
 use App\Http\Controllers\Api\Instructor\InstructorLessonController;
 use App\Http\Controllers\Api\Instructor\InstructorProfileController;
 use App\Http\Controllers\Api\Instructor\InstructorSectionController;
+use App\Http\Controllers\Api\Instructor\InstructorStallDetectionController;
 use App\Http\Controllers\Api\Instructor\InstructorTaskController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\NotificationController;
@@ -98,6 +99,7 @@ Route::middleware(['auth:sanctum', 'role:instructor|admin', 'throttle:instructor
         Route::get('/courses/{course}', [InstructorCourseController::class, 'show']);
         Route::put('/courses/{course}', [InstructorCourseController::class, 'update']);
         Route::get('/courses/{course}/students', [InstructorCourseController::class, 'students']);
+        Route::get('/courses/{course}/analytics/stall-detection', [InstructorStallDetectionController::class, 'show']);
         Route::get('/courses/{course}/youtube-videos', [InstructorCourseController::class, 'youtubeVideos']);
 
         // Curriculum Sections

@@ -128,6 +128,7 @@ class RoleEndpointMatrixTest extends TestCase
             'GET api/instructor/courses' => ['GET', 'api/instructor/courses', 401, 403, true],
             'GET api/instructor/courses/{course}' => ['GET', 'api/instructor/courses/{course}', 401, 403, true],
             'GET api/instructor/courses/{course}/students' => ['GET', 'api/instructor/courses/{course}/students', 401, 403, true],
+            'GET api/instructor/courses/{course}/analytics/stall-detection' => ['GET', 'api/instructor/courses/{course}/analytics/stall-detection', 401, 403, true],
             'GET api/instructor/courses/{course}/youtube-videos' => ['GET', 'api/instructor/courses/{course}/youtube-videos', 401, 403, true],
             'PUT api/instructor/courses/{course}' => ['PUT', 'api/instructor/courses/{course}', 401, 403, true],
             'GET api/instructor/courses/{course}/sections' => ['GET', 'api/instructor/courses/{course}/sections', 401, 403, true],
