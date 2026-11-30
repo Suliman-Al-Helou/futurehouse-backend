@@ -50,6 +50,8 @@ class RoleEndpointMatrixTest extends TestCase
             // ─── Student Protected Endpoints ──────────────────────────────
             'GET api/auth/me' => ['GET', 'api/auth/me', 401, 200, true],
             'POST api/auth/logout' => ['POST', 'api/auth/logout', 401, 200, true],
+            'GET api/courses/{course}/reviews' => ['GET', 'api/courses/1/reviews', 404, 404, false],
+            'POST api/courses/{course}/reviews' => ['POST', 'api/courses/1/reviews', 401, 422, true],
             'GET api/dashboard/stats' => ['GET', 'api/dashboard/stats', 401, 200, true],
             'PUT api/users/{user}' => ['PUT', 'api/users/{user}', 401, 200, true],
             'POST api/courses/{course}/enroll' => ['POST', 'api/courses/{course}/enroll', 401, 200, true],

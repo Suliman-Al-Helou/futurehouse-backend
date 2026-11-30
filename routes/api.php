@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\AdminController;
 use App\Http\Controllers\Api\Auth\AuthController;
 use App\Http\Controllers\Api\Auth\PasswordResetController;
 use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\EnrollmentController;
 use App\Http\Controllers\Api\Instructor\InstructorCourseController;
@@ -49,8 +50,10 @@ Route::middleware('throttle:courses-public')->group(function () {
 Route::get('/instructors', [AdminInstructorController::class, 'index']);
 Route::get('/instructors/{id}', [AdminInstructorController::class, 'show']);
 Route::get('/faqs', [AdminFaqController::class, 'index']);
+Route::get('/courses/{course}/reviews', [CourseReviewController::class, 'index']);
 // ─── Protected ────────────────────────────────────────────
 Route::middleware('auth:sanctum')->group(function () {
+    Route::post('/courses/{course}/reviews', [CourseReviewController::class, 'store']);
     Route::get('/dashboard/stats', [DashboardController::class, 'stats']);
     Route::get('/auth/me', [AuthController::class, 'me']);
     Route::put('/users/{user}', [UserController::class, 'update']);
