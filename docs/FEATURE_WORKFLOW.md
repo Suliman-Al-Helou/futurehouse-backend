@@ -7,12 +7,15 @@
 
 ## Pre-Flight: Session & Scope Gates
 
-1. **Session-Start Branch Gate**: Inspect `git status -sb` in both repos at session start. Ask whether to create a new branch `<type>/<SUL-XX>-<short-kebab-summary>` from `main` or stay on the current branch, stating your recommendation and reason.
+0a. **Baseline Check**: Start with `git fetch origin`, compare `pwd` against the folder the user named (if none named, ask before proceeding), run `git status -sb`, and verify target files exist on `origin/main` (`git ls-tree -r --name-only origin/main -- <target-paths>` or `git show origin/main:<file>`).
+0b. **File-List Gate**: For **Track B** (bugfix / verification), list the expected files to touch now and wait for approval; for **Track A** (new feature), list expected files after `/to-spec` and wait for approval.
+1. **Session-Start Branch Gate**: Ask whether to create a new branch `<type>/<SUL-XX>-<short-kebab-summary>` from `main` or stay on the current branch, stating your recommendation and reason.
 2. **Layer 0 — Risk Triage (`P0` / `P1` / `P2`)**: Classify blast radius before planning:
-   - `P0`: Auth, Role/BOLA boundaries, Video Gating/Security, Enrollment, Data Integrity.
-   - `P1`: Core Student Learning & Instructor Portal flows.
-   - `P2`: UI polish, SEO, static content.
+   - `P0`: Auth/Sessions, Role/BOLA/IDOR, Video Gating/HLS/YouTube security, Enrollments, Data Integrity.
+   - `P1`: Student Learning Progress, Tasks/Exams, Instructor Portal, Notifications, Reviews.
+   - `P2`: Static pages, SEO, cosmetic UI.
 3. **Layer 1 — `/ponytail` Scope Minimizer**: Choose the smallest complete vertical slice that proves the behavior. Never cut trust-boundary validation, error handling preventing data loss, security, or accessibility.
+   - **Scope Expansion Stop-Gate**: If work requires touching any file, config, or dependency outside the approved `0b` file list, **STOP**, announce the extra file(s) and reason, and wait for approval before editing.
 
 ---
 
@@ -32,7 +35,7 @@
    - Break the spec into vertical tracer-bullet tickets with explicit blocking edges in **Linear** (and `docs/tickets/` when applicable).
 
 4. **TDD & Cross-Repo Delivery (`/tdd` + `api-contract-sync` + `/github-workflow-standard`)**
-   - **Edge-Cases-First TDD**: Write failing boundary tests (`Red`) for auth isolation, threshold boundaries, and race/flush conditions before production code (`Green` -> `Refactor`).
-   - **Root-Cause Reproduction Test**: For bug fixes, add a failing test at the exact boundary before editing production code.
+   - **Incident Check**: Read `docs/INCIDENT_LOG.md` for the target area before writing any fix.
+   - **Red-Proof Gate (Edge-Cases-First TDD & Bug Fixes)**: Write failing boundary/reproduction tests (`Red`) before production code (`Green` -> `Refactor`), and **show both the test file content (or diff) and the failing test output** before editing production code.
    - **Cross-Repo Ordering**: Merge/freeze backend contract (`FormRequest`, `API Resource`, `public/api.json`) first, regenerate frontend types (`npm run sync:types`), and pass `npm run check:contracts` before opening the frontend PR.
    - **Post-Feature Verification**: Follow `docs/TESTING_PROTOCOL.md` before any `git commit` or PR.

@@ -6,10 +6,7 @@
 
 ## 1. Session-Start Branch Gate
 
-On turn 1 of every session:
-1. Run `git status -sb` in **both** `frontend-course` and `backendCourse`.
-2. Ask the user: **"Create a new branch `<type>/<SUL-XX>-<short-kebab-summary>` from `main`, or stay on the current branch?"**
-3. Provide a clear recommendation and reason (recommend a **new branch** whenever the task scope differs from the active branch's Linear ID or working tree has unrelated changes).
+Execute **0a. Baseline Check**, **0b. File-List Gate**, and **Session-Start Branch Gate** in `docs/FEATURE_WORKFLOW.md` (`## Pre-Flight: Session & Scope Gates`).
 
 ---
 
@@ -17,15 +14,10 @@ On turn 1 of every session:
 
 Execute in strict order before writing tests or production fixes:
 
-1. **Incident & Precedent Check**:
-   - Read `docs/INCIDENT_LOG.md` for known traps in the target area.
-   - Read relevant `docs/adr/` (frontend), `decisions.md` (backend), and `GLOSSARY.md`.
-2. **Layer 0 — Risk Triage (`P0` / `P1` / `P2`)**:
-   - `P0` (Mandatory deep verification): Auth/Sessions, Role/BOLA/IDOR, Video Gating/HLS/YouTube security, Enrollments, Data Integrity.
-   - `P1`: Student Learning Progress, Tasks/Exams, Instructor Portal, Notifications, Reviews.
-   - `P2`: Static pages, SEO, cosmetic UI.
+1. **Incident & Precedent Check**: Follow **Incident Check** in `docs/FEATURE_WORKFLOW.md` (`## Standard 4-Step Feature Lifecycle`) and review `docs/adr/`, `decisions.md`, and `GLOSSARY.md`.
+2. **Layer 0 — Risk Triage (`P0` / `P1` / `P2`)**: Classify the feature/fix using **Layer 0 — Risk Triage** in `docs/FEATURE_WORKFLOW.md` (`## Pre-Flight: Session & Scope Gates`).
 3. **Layer 1 — `/ponytail` Scope Minimizer**:
-   - Identify the smallest complete test/change that covers the behavior and its failure modes. Never drop security, trust-boundary validation, accessibility, or data-loss checks.
+   - Identify the smallest complete test/change that covers the behavior and its failure modes, and enforce the **Scope Expansion Stop-Gate** in `docs/FEATURE_WORKFLOW.md` (`## Pre-Flight: Session & Scope Gates`). Never drop security, trust-boundary validation, accessibility, or data-loss checks.
 4. **Layer 2 — Evidence Check & `/grill-with-docs` (When Unsettled)**:
    - Verify whether the feature's tested behavior matches an approved spec in `docs/specs/` and `context7` / official docs.
    - If architectural behavior is undocumented or disputed, **STOP** and run `/grill-with-docs` -> `/to-spec` (`docs/specs/` + Linear) -> `/to-tickets` (Linear) before coding.
@@ -99,7 +91,7 @@ git push origin vX.Y.Z
 ## 6. Problem -> Documentation -> `/retro` Loop
 
 Whenever a bug, test failure, or integration mismatch is encountered:
-1. Reproduce it with a failing test (`Red`).
+1. Reproduce it following the **Red-Proof Gate** in `docs/FEATURE_WORKFLOW.md` (`## Standard 4-Step Feature Lifecycle`).
 2. Research the root cause and standard fix via `context7` / official docs.
 3. Implement the minimal fix (`/ponytail`) and verify the full suite passes (`Green`).
 4. Document the incident in `docs/INCIDENT_LOG.md`.

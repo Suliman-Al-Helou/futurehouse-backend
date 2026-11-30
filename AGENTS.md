@@ -41,9 +41,9 @@ Before declaring any task complete, you MUST verify:
 
 ---
 
-# 📋 FEATURE, QA & INCIDENT PROTOCOL (MANDATORY GATES)
+# 📋 Feature, QA & Incident Protocol
 
-- **Session-Start Branch Gate**: Inspect `git status -sb` across both repos on turn 1; ask whether to branch `<type>/<SUL-XX>-<slug>` from `main` or stay on the current branch, with a recommendation and reason.
+- **Before writing any production code**: Execute **0a. Baseline Check**, **0b. File-List Gate**, and **Session-Start Branch Gate** in `docs/FEATURE_WORKFLOW.md` (`## Pre-Flight: Session & Scope Gates`).
 - **New Feature or Major Flow (`feat`)**: Follow `docs/FEATURE_WORKFLOW.md` strictly in order (`Risk Triage + /ponytail` -> `ADR Check + Evidence-Backed /grill-with-docs` -> `/to-spec` in `docs/specs/` & Linear -> `/to-tickets` in Linear -> `/tdd`).
 - **Testing & Pre-Commit Gate**: Follow `docs/TESTING_PROTOCOL.md` before any `git commit` (`PASS = exit 0` on `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, `php artisan test`, and `git diff --check`; otherwise `COMMIT BLOCKED`).
 - **Incident & `/retro` Loop**: Whenever a bug or unexpected failure occurs, check `docs/INCIDENT_LOG.md` first; after fixing and adding a regression test, log the root cause in `docs/INCIDENT_LOG.md` and run `/retro` to convert mechanical errors into automated checks.
