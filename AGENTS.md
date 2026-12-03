@@ -98,7 +98,11 @@ Before declaring any task complete, you MUST verify:
 
 ---
 
-# 📋 FEATURE WORKFLOW RULE
+# 📋 Feature, QA & Incident Protocol
 
-- **Mandatory Feature Workflow**: Every new feature MUST follow `docs/FEATURE_WORKFLOW.md` (`Grilling -> To-Spec (Project + Linear) -> To-Ticket -> TDD`).
-- **Living Workflow**: Append new workflow rules and constraints to `docs/FEATURE_WORKFLOW.md` as they are discovered during the project.
+- **Before writing any production code**: Execute **0a. Baseline Check**, **0b. File-List Gate**, and **Session-Start Branch Gate** in `docs/FEATURE_WORKFLOW.md` (`## Pre-Flight: Session & Scope Gates`).
+- **New Feature or Major Flow (`feat`)**: Follow `docs/FEATURE_WORKFLOW.md` strictly in order (`Risk Triage + /ponytail` -> `ADR Check + Evidence-Backed /grill-with-docs` -> `/to-spec` in `docs/specs/` & Linear -> `/to-tickets` in Linear -> `/tdd`).
+- **Testing & Pre-Commit Gate**: Follow `docs/TESTING_PROTOCOL.md` before any `git commit` (`PASS = exit 0` on `vendor/bin/pint --test`, `vendor/bin/phpstan analyse`, `php artisan test`, and `git diff --check`; otherwise `COMMIT BLOCKED`).
+- **Incident & `/retro` Loop**: Whenever a bug or unexpected failure occurs, check `docs/INCIDENT_LOG.md` first; after fixing and adding a regression test, log the root cause in `docs/INCIDENT_LOG.md` and run `/retro` to convert mechanical errors into automated checks.
+- **Milestone Tag Stop-Gate**: When a major change (defined in `docs/TESTING_PROTOCOL.md`) merges to `main`, STOP and ask for approval to create a matching `vX.Y.Z` annotated tag on both repos.
+- **Living Workflow**: Append new rules to `docs/FEATURE_WORKFLOW.md` as they are discovered.
