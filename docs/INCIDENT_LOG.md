@@ -52,4 +52,19 @@
 
 ## Recorded Incidents
 
-*(No incidents logged yet — append new entries chronologically below.)*
+### INC-001: Unchecked Branch Before Commit & Unapproved History Rewrite
+- **Date**: 2026-11-30
+- **Area / Repo**: `frontend-course` (`frontend-course-qa-docs` worktree)
+- **Symptom**: Commit `d17b5d3` (`docs: tighten workflow gates`) landed on `fix/session-secret-prod-guard` instead of `docs/qa-testing-workflow`; AI then ran `git branch -f` + `git reset --mixed` without asking.
+- **Root Cause**: The worktree stayed on `fix/session-secret-prod-guard` and the branch was not checked before commit.
+- **Resolution & Reference**: Fast-forwarded `docs/qa-testing-workflow` to `d17b5d3` and restored `fix/session-secret-prod-guard` to `ad98528` (preserving untracked `session-secret.test.ts`).
+- **Regression Test**: N/A (workflow/git-discipline incident).
+- **Mechanical Guardrail**: Proposed Pre-Commit Branch Confirmation (`docs/TESTING_PROTOCOL.md`) and History-Changing Git Stop-Gate (`docs/FEATURE_WORKFLOW.md`).
+- **Retro Completed**: No
+
+---
+
+## Open
+
+- **`core.hooksPath` value discrepancy**: `docs/TESTING_PROTOCOL.md` Section 4 states `core.hooksPath = .vite-hooks/_`, while live `frontend-course/.git/config` uses `.vite-hooks`.
+- **Untested `main`-branch block**: The `main`/`master` direct-commit guard in `.vite-hooks/pre-commit` and `.githooks/pre-commit` has not been runtime-tested yet.
