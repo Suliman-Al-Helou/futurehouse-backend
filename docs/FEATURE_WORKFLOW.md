@@ -8,7 +8,7 @@
 
 ## Pre-Flight: Session & Scope Gates
 
-0a. **Baseline Check**: Start with `git fetch origin`, compare `pwd` against the folder the user named (if none named, ask before proceeding), run `git status -sb`, and verify target files exist on `origin/main` (`git ls-tree -r --name-only origin/main -- <target-paths>` or `git show origin/main:<file>`).
+0a. **Baseline Check**: Start with `git fetch origin`, compare `pwd` against the folder the user named (if none named, ask before proceeding), run `git status -sb`, and verify target files exist on `origin/main` (`git ls-tree -r --name-only origin/main -- <target-paths>` or `git show origin/main:<file>`). If `rg` is not installed in the environment, use `grep -rn` as a fallback.
 0b. **File-List Gate**: For **Track B** (bugfix / verification), list the expected files to touch now and wait for approval; for **Track A** (new feature), list expected files after `/to-spec` and wait for approval.
 1. **Session-Start Branch Gate**: Ask whether to create a new branch `<type>/<SUL-XX>-<short-kebab-summary>` from `main` or stay on the current branch, stating your recommendation and reason.
    - **Pre-Commit Branch & History Stop-Gate**: Before any `git commit`, print the current branch name and wait for my confirmation. Never run `reset`, `branch -f`, `rebase`, or `force-push` without my explicit approval. Never use `--no-verify` to bypass a failing pre-commit hook without my explicit approval.
@@ -30,11 +30,11 @@
 
 2. **To-Spec (`/to-spec` — Track A only, after Grilling)**
    - Synthesize agreed decisions into a structured spec (`Problem Statement`, `Solution`, `User Stories`, `Implementation Decisions`, `Testing Decisions`, `Out of Scope`).
-   - **Dual-Sync Constraint**: Check existing Linear issues first to avoid duplicates, then save the spec in **both** `docs/specs/<slug>.md` and **Linear** (`@[plugin:linear]`).
+   - **Dual-Sync Constraint**: Check existing Linear issues first to avoid duplicates, then save the spec in **both** `docs/specs/<slug>.md` and **Linear** as a **Linear Document** (`save_document`) attached to the active Project (not as an issue, so `/to-tickets` creates issues cleanly without duplicating the spec).
    - Keep `Implementation Decisions` free of volatile file paths or raw code snippets unless encoding a state machine, schema, or contract shape.
 
 3. **To-Tickets (`/to-tickets` — Track A only, after To-Spec)**
-   - Break the spec into vertical tracer-bullet tickets with explicit blocking edges in **Linear** (and `docs/tickets/` when applicable).
+   - Break the spec into vertical tracer-bullet tickets with explicit blocking edges in **Linear** (and `docs/tickets/` when applicable). Log any out-of-scope follow-up items discovered during `/grill-with-docs` as `Backlog` issues in Linear in the same pass so they are never lost.
 
 4. **TDD & Cross-Repo Delivery (`/tdd` + `api-contract-sync` + `/github-workflow-standard`)**
    - **Incident Check**: Read `docs/INCIDENT_LOG.md` for the target area before writing any fix.

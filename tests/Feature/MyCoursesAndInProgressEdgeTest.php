@@ -38,14 +38,13 @@ class MyCoursesAndInProgressEdgeTest extends TestCase
             'duration' => 100,
         ]);
 
-        // Student started watching free course without an explicit Enrollment row
-        UserLessonProgress::create([
-            'user_id' => $student->id,
-            'lesson_id' => $freeLesson->id,
+        Sanctum::actingAs($student);
+
+        // Student started watching free course via the write path (POST /api/lessons/{id}/progress)
+        $this->postJson("/api/lessons/{$freeLesson->id}/progress", [
             'watched_percent' => 25,
             'last_position' => 25,
-            'completed' => false,
-        ]);
+        ])->assertOk();
 
         $paidCourse = Course::create([
             'title' => 'Paid Laravel Course',
@@ -60,8 +59,6 @@ class MyCoursesAndInProgressEdgeTest extends TestCase
             'status' => 'approved',
             'enrolled_at' => now(),
         ]);
-
-        Sanctum::actingAs($student);
 
         // Both courses appear in /api/my-courses
         $this->getJson('/api/my-courses')
@@ -85,5 +82,103 @@ class MyCoursesAndInProgressEdgeTest extends TestCase
             ->assertOk()
             ->assertJsonCount(1)
             ->assertJsonPath('0.id', $freeLesson->id);
+    }
+
+    public function test_my_courses_does_not_create_enrollment_for_free_course_with_only_progress(): void
+    {
+        $student = User::factory()->student()->create();
+
+        $freeCourse = Course::create([
+            'title' => 'Free Read-Only Guard Course',
+            'description' => 'Free course',
+            'status' => 'published',
+            'is_public' => true,
+            'price' => 0,
+        ]);
+        $section = Section::create(['course_id' => $freeCourse->id, 'title' => 'S1', 'order' => 1]);
+        $lesson = Lesson::create([
+            'section_id' => $section->id,
+            'title' => 'L1',
+            'order' => 1,
+            'is_published' => true,
+            'duration' => 100,
+        ]);
+
+        // Seed progress directly without going through the write path
+        UserLessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $lesson->id,
+            'watched_percent' => 10,
+            'last_position' => 10,
+            'completed' => false,
+        ]);
+
+        Sanctum::actingAs($student);
+
+        $this->getJson('/api/my-courses')
+            ->assertOk()
+            ->assertJsonCount(0);
+
+        $this->assertDatabaseCount('enrollments', 0);
+    }
+
+    public function test_my_courses_returns_student_enrollment_resource_shape_without_leaking_internal_fields(): void
+    {
+        $student = User::factory()->student()->create();
+
+        $course = Course::create([
+            'title' => 'Resource Shape Course',
+            'description' => 'Internal description should not leak',
+            'cover_image' => 'https://example.com/cover.jpg',
+            'status' => 'published',
+            'is_public' => false,
+            'price' => 50,
+            'total_duration' => 120,
+            'students_count' => 7,
+            'what_you_learn' => ['Item 1'],
+            'requirements' => ['Req 1'],
+            'target_audience' => ['Devs'],
+        ]);
+        $section = Section::create(['course_id' => $course->id, 'title' => 'S1', 'order' => 1]);
+        $lesson = Lesson::create([
+            'section_id' => $section->id,
+            'title' => 'L1',
+            'order' => 1,
+            'is_published' => true,
+            'duration' => 60,
+        ]);
+
+        Enrollment::create([
+            'user_id' => $student->id,
+            'course_id' => $course->id,
+            'status' => 'approved',
+            'enrolled_at' => now(),
+        ]);
+
+        Sanctum::actingAs($student);
+
+        $response = $this->getJson('/api/my-courses')->assertOk();
+
+        $payload = $response->json();
+        $this->assertIsArray($payload);
+        $this->assertCount(1, $payload);
+
+        $item = $payload[0];
+        $this->assertSame(
+            ['id', 'course_id', 'status', 'enrolled_at', 'created_at', 'course'],
+            array_keys($item)
+        );
+        $this->assertSame(
+            ['id', 'title', 'cover_image', 'total_duration', 'students_count', 'next_lesson_id'],
+            array_keys($item['course'])
+        );
+        $this->assertSame($lesson->id, $item['course']['next_lesson_id']);
+
+        foreach (['user_id', 'deleted_at', 'updated_at', 'user'] as $forbidden) {
+            $this->assertArrayNotHasKey($forbidden, $item);
+        }
+        foreach (['description', 'what_you_learn', 'requirements', 'target_audience', 'price', 'status'] as $forbiddenCourseKey) {
+            $this->assertArrayNotHasKey($forbiddenCourseKey, $item['course']);
+        }
     }
 }
