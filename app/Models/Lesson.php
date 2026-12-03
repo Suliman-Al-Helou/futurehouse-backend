@@ -69,15 +69,38 @@ class Lesson extends Model
 
     public function previousLesson(): ?Lesson
     {
-        $ids = $this->getCourse()->orderedLessons()->pluck('lessons.id'); // pluck : give me an id not all the data
+        $section = $this->section;
 
-        $index = $ids->search($this->id);
-
-        if ($index === false || $index === 0) {
+        if ($section === null) {
             return null;
         }
 
-        return Lesson::find($ids[$index - 1]);
+        return self::query()
+            ->select('lessons.*')
+            ->join('sections', 'sections.id', '=', 'lessons.section_id')
+            ->where('sections.course_id', $section->course_id)
+            ->where(function ($query) use ($section): void {
+                $query->where('sections.order', '<', $section->order)
+                    ->orWhere(function ($q) use ($section): void {
+                        $q->where('sections.order', $section->order)
+                            ->where('sections.id', '<', $section->id);
+                    })
+                    ->orWhere(function ($q) use ($section): void {
+                        $q->where('lessons.section_id', $section->id)
+                            ->where(function ($lq): void {
+                                $lq->where('lessons.order', '<', $this->order)
+                                    ->orWhere(function ($tie): void {
+                                        $tie->where('lessons.order', $this->order)
+                                            ->where('lessons.id', '<', $this->id);
+                                    });
+                            });
+                    });
+            })
+            ->orderByDesc('sections.order')
+            ->orderByDesc('sections.id')
+            ->orderByDesc('lessons.order')
+            ->orderByDesc('lessons.id')
+            ->first();
     }
 
     public function isCompletedBy(User $user): bool
