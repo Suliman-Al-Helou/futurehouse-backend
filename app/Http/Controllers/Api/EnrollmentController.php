@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Resources\StudentEnrollmentResource;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Lesson;
@@ -47,20 +48,6 @@ class EnrollmentController extends Controller
     public function myCourses(Request $request): JsonResponse
     {
         $userId = $request->user()->id;
-
-        // ضمان ظهور الكورسات المجانية التي بدأ الطالب بمشاهدتها حتى لو لم يُنشأ سجل اشتراك مسبقاً
-        $watchedFreeCourseIds = Course::query()
-            ->where('is_public', true)
-            ->whereHas('sections.lessons.progress', fn ($q) => $q->where('user_id', $userId))
-            ->pluck('id');
-
-        foreach ($watchedFreeCourseIds as $freeCourseId) {
-            Enrollment::firstOrCreate(
-                ['user_id' => $userId, 'course_id' => $freeCourseId],
-                ['status' => 'approved', 'enrolled_at' => now()]
-            );
-        }
-
         $type = $request->query('type');
 
         $enrollments = Enrollment::where('user_id', $userId)
@@ -91,7 +78,7 @@ class EnrollmentController extends Controller
             $enrollment->course?->setAttribute('next_lesson_id', $nextByCourse->get($enrollment->course_id));
         }
 
-        return response()->json($enrollments);
+        return response()->json(StudentEnrollmentResource::collection($enrollments));
     }
 
     // التحقق إذا الطالب مسجل في كورس
