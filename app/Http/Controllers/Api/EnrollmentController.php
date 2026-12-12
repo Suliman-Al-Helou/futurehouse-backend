@@ -7,10 +7,13 @@ use App\Http\Resources\StudentEnrollmentResource;
 use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Lesson;
+use App\Models\User;
 use App\Models\UserLessonProgress;
+use App\Notifications\SystemNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 
 class EnrollmentController extends Controller
 {
@@ -34,6 +37,28 @@ class EnrollmentController extends Controller
             $enrollment->restore();
         } else {
             $enrollment->save();
+        }
+
+        if ($status === 'pending') {
+            $admins = User::whereHas('roles', fn ($q) => $q->where('name', 'admin'))->get();
+            if ($admins->isNotEmpty()) {
+                Notification::send($admins, new SystemNotification(
+                    title: 'طلب اشتراك جديد',
+                    body: "تقدّم {$request->user()->name} بطلب اشتراك في كورس {$course->title}",
+                    type: 'enrollment',
+                    actionUrl: '/admin?tab=enrollments',
+                ));
+            }
+        } elseif ($status === 'approved') {
+            $instructorUser = $course->instructor?->user;
+            if ($instructorUser) {
+                $instructorUser->notify(new SystemNotification(
+                    title: 'اشتراك طالب جديد',
+                    body: "انضم {$request->user()->name} إلى كورس {$course->title}",
+                    type: 'enrollment',
+                    actionUrl: "/instructor/courses/{$course->id}",
+                ));
+            }
         }
 
         return response()->json([

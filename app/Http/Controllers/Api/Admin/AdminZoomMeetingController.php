@@ -9,11 +9,13 @@ use App\Http\Requests\ZoomMeetingRequest;
 use App\Http\Resources\ZoomMeetingResource;
 use App\Models\User;
 use App\Models\ZoomMeeting;
+use App\Notifications\SystemNotification;
 use App\Services\ZoomService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Notification;
 
 class AdminZoomMeetingController extends Controller
 {
@@ -36,6 +38,20 @@ class AdminZoomMeetingController extends Controller
     public function store(ZoomMeetingRequest $request): JsonResponse
     {
         $meeting = $this->zoomService->create($request->validated());
+
+        $students = User::whereHas('enrollments', fn ($q) => $q
+            ->where('course_id', $meeting->course_id)
+            ->where('status', 'approved'))
+            ->get();
+
+        if ($students->isNotEmpty()) {
+            Notification::send($students, new SystemNotification(
+                title: 'موعد لقاء مباشر جديد',
+                body: "تمت جدولة لقاء Zoom: {$meeting->title}",
+                type: 'zoom_meeting',
+                actionUrl: "/courses/{$meeting->course_id}",
+            ));
+        }
 
         return response()->json(new ZoomMeetingResource($meeting), 201);
     }

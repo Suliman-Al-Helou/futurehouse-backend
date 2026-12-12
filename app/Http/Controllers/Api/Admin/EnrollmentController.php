@@ -9,6 +9,7 @@ use App\Http\Requests\UpdateEnrollmentRequest;
 use App\Http\Resources\EnrollmentResource;
 use App\Models\Enrollment;
 use App\Models\User;
+use App\Notifications\SystemNotification;
 use App\Services\EnrollmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -80,7 +81,32 @@ class EnrollmentController extends Controller
     /** Delegates the status transition (rules + lock) to the service. */
     public function update(UpdateEnrollmentRequest $request, Enrollment $enrollment): JsonResponse
     {
-        $updated = $this->enrollmentService->changeStatus($enrollment, $request->validated('status'));
+        $status = $request->validated('status');
+        $updated = $this->enrollmentService->changeStatus($enrollment, $status);
+
+        if ($updated->user) {
+            $isApproved = $status === 'approved';
+            $updated->user->notify(new SystemNotification(
+                title: $isApproved ? 'تم قبول اشتراكك' : 'تم رفض طلب الاشتراك',
+                body: $isApproved
+                    ? "تم قبول اشتراكك في كورس {$updated->course->title}"
+                    : "نعتذر، تم رفض طلب اشتراكك في كورس {$updated->course->title}",
+                type: 'enrollment',
+                actionUrl: $isApproved ? "/courses/{$updated->course_id}" : '/dashboard/courses',
+            ));
+        }
+
+        if ($status === 'approved') {
+            $instructorUser = $updated->course?->instructor?->user;
+            if ($instructorUser) {
+                $instructorUser->notify(new SystemNotification(
+                    title: 'اشتراك طالب جديد',
+                    body: "انضم {$updated->user?->name} إلى كورس {$updated->course->title}",
+                    type: 'enrollment',
+                    actionUrl: "/instructor/courses/{$updated->course_id}",
+                ));
+            }
+        }
 
         return response()->json([
             'message' => 'تم تحديث حالة التسجيل',

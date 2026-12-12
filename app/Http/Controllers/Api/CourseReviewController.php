@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseReview;
 use App\Models\Enrollment;
+use App\Notifications\SystemNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -75,6 +76,18 @@ class CourseReviewController extends Controller
                 'comment' => $validated['comment'] ?? null,
             ]
         );
+
+        if ($review->wasRecentlyCreated) {
+            $instructorUser = $course->instructor?->user;
+            if ($instructorUser) {
+                $instructorUser->notify(new SystemNotification(
+                    title: 'تقييم جديد على الكورس',
+                    body: "قيّم {$user->name} كورس {$course->title} بـ {$review->rating} نجوم",
+                    type: 'review',
+                    actionUrl: "/instructor/courses/{$course->id}",
+                ));
+            }
+        }
 
         return response()->json([
             'data' => [

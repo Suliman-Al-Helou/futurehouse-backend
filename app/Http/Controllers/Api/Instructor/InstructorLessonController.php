@@ -10,9 +10,12 @@ use App\Http\Resources\LessonResource;
 use App\Models\CourseActivityLog;
 use App\Models\Lesson;
 use App\Models\Section;
+use App\Models\User;
+use App\Notifications\SystemNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Notification;
 
 class InstructorLessonController extends Controller
 {
@@ -37,6 +40,20 @@ class InstructorLessonController extends Controller
             'changes' => ['title' => ['old' => null, 'new' => $lesson->title]],
             'ip_address' => $request->ip(),
         ]);
+
+        $students = User::whereHas('enrollments', fn ($q) => $q
+            ->where('course_id', $course->id)
+            ->where('status', 'approved'))
+            ->get();
+
+        if ($students->isNotEmpty()) {
+            Notification::send($students, new SystemNotification(
+                title: 'درس جديد متاح الآن',
+                body: "تمت إضافة درس جديد: {$lesson->title} في كورس {$course->title}",
+                type: 'lesson',
+                actionUrl: "/courses/{$course->id}/lessons/{$lesson->id}",
+            ));
+        }
 
         return response()->json(new LessonResource($lesson), 201);
     }

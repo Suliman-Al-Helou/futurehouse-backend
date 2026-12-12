@@ -13,9 +13,12 @@ use App\Http\Resources\LessonResource;
 use App\Http\Resources\TaskResource;
 use App\Models\Lesson;
 use App\Models\Section;
+use App\Models\User;
+use App\Notifications\SystemNotification;
 use App\Services\TaskService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\Notification;
 
 class LessonController extends Controller
 {
@@ -27,6 +30,23 @@ class LessonController extends Controller
     public function store(LessonRequest $request, Section $section): JsonResponse
     {
         $lesson = $section->lessons()->create($request->validated());
+
+        $section->loadMissing('course');
+        if ($section->course) {
+            $students = User::whereHas('enrollments', fn ($q) => $q
+                ->where('course_id', $section->course->id)
+                ->where('status', 'approved'))
+                ->get();
+
+            if ($students->isNotEmpty()) {
+                Notification::send($students, new SystemNotification(
+                    title: 'درس جديد متاح الآن',
+                    body: "تمت إضافة درس جديد: {$lesson->title} في كورس {$section->course->title}",
+                    type: 'lesson',
+                    actionUrl: "/courses/{$section->course->id}/lessons/{$lesson->id}",
+                ));
+            }
+        }
 
         return response()->json(new LessonResource($lesson), 201);
     }
