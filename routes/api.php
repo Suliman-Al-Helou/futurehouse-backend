@@ -78,7 +78,8 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/notifications', [NotificationController::class, 'index']);
     Route::post('/notifications/read-all', [NotificationController::class, 'markAllAsRead']);
     Route::post('/notifications/{id}/read', [NotificationController::class, 'markAsRead']);
-    Route::post('/courses/{course}/reviews', [CourseReviewController::class, 'store']);
+    Route::post('/courses/{course}/reviews', [CourseReviewController::class, 'store'])
+        ->middleware('throttle:10,1');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
         ->middleware('throttle:6,1')
         ->name('verification.send');
