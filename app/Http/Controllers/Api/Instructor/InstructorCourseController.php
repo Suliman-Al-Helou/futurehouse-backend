@@ -30,7 +30,9 @@ class InstructorCourseController extends Controller
         /** @var User $user */
         $user = $request->user();
 
-        $query = Course::query()->with('instructor');
+        $query = Course::query()
+            ->with('instructor')
+            ->withCount(Course::adminCounts());
 
         if ($user->isAdmin()) {
             if ($request->boolean('managed_by_me')) {
@@ -73,7 +75,9 @@ class InstructorCourseController extends Controller
     {
         Gate::authorize('manageAsInstructor', $course);
 
-        return response()->json(new CourseInstructorResource($course->load('instructor')));
+        return response()->json(new CourseInstructorResource(
+            $course->load('instructor')->loadCount(Course::adminCounts())
+        ));
     }
 
     /**
@@ -90,7 +94,9 @@ class InstructorCourseController extends Controller
             $request->ip()
         );
 
-        return response()->json(new CourseInstructorResource($updatedCourse->load('instructor')));
+        return response()->json(new CourseInstructorResource(
+            $updatedCourse->load('instructor')->loadCount(Course::adminCounts())
+        ));
     }
 
     /**

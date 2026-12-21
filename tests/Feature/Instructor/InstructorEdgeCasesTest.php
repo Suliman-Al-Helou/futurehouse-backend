@@ -231,4 +231,17 @@ class InstructorEdgeCasesTest extends TestCase
 
         $this->assertSame($countBeforeNoop, CourseActivityLog::count());
     }
+
+    public function test_lesson_duration_validation_error_specifies_seconds_not_minutes(): void
+    {
+        Sanctum::actingAs($this->instructorA);
+
+        $response = $this->putJson("/api/instructor/lessons/{$this->lessonA1->id}", [
+            'duration' => 'not-an-integer',
+        ]);
+
+        $response->assertStatus(422)
+            ->assertJsonValidationErrors(['duration'])
+            ->assertJsonPath('errors.duration.0', 'مدة الدرس يجب أن تكون رقماً صحيحاً بالثواني');
+    }
 }

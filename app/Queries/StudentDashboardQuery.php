@@ -18,7 +18,7 @@ final class StudentDashboardQuery
     /**
      * @return array{
      *     stats: array<string, int>,
-     *     exam_results: list<array{lesson: string, course: string, score: int, passed: bool, date: string}>,
+     *     exam_results: list<array{attempt_id: int, lesson_id: int, course_id: int, lesson_number: int, lesson: string, course: string, score: int, passed: bool, date: string}>,
      *     pass_rate: int
      * }
      */
@@ -73,7 +73,7 @@ final class StudentDashboardQuery
             ->count();
     }
 
-    /** @return array{0: list<array{lesson: string, course: string, score: int, passed: bool, date: string}>, 1: int} */
+    /** @return array{0: list<array{attempt_id: int, lesson_id: int, course_id: int, lesson_number: int, lesson: string, course: string, score: int, passed: bool, date: string}>, 1: int} */
     private function examResults(int $userId): array
     {
         $attempts = TaskAttempt::query()
@@ -83,6 +83,10 @@ final class StudentDashboardQuery
             ->get();
 
         $rows = $attempts->map(static fn (TaskAttempt $a): array => [
+            'attempt_id' => (int) $a->id,
+            'lesson_id' => (int) ($a->task?->lesson?->id ?? 0),
+            'course_id' => (int) ($a->task?->lesson?->section?->course?->id ?? 0),
+            'lesson_number' => (int) ($a->task?->lesson?->order ?? 0),
             'lesson' => $a->task?->lesson?->title ?? '',
             'course' => $a->task?->lesson?->section?->course?->title ?? '',
             'score' => (int) $a->score,

@@ -26,7 +26,7 @@ class InstructorTaskController extends Controller
     {
         $this->authorizeLessonCourse($lesson);
 
-        $task = $lesson->task()->first();
+        $task = $lesson->task()->withCount('attempts')->first();
         if ($task === null) {
             abort(404, 'لا توجد مهمة لهذا الدرس');
         }

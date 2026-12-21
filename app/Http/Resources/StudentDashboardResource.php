@@ -27,6 +27,10 @@ final class StudentDashboardResource extends JsonResource
                 'streak' => (int) $data['stats']['streak'],
             ],
             'exam_results' => array_map(static fn (array $row): array => [
+                'attempt_id' => (int) $row['attempt_id'],
+                'lesson_id' => (int) $row['lesson_id'],
+                'course_id' => (int) $row['course_id'],
+                'lesson_number' => (int) $row['lesson_number'],
                 'lesson' => (string) $row['lesson'],
                 'course' => (string) $row['course'],
                 'score' => (int) $row['score'],

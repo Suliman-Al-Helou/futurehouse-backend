@@ -1,12 +1,12 @@
 {
     "openapi": "3.1.2",
     "info": {
-        "title": "Courses Platform Testing",
+        "title": "Future House",
         "version": "0.0.1"
     },
     "servers": [
         {
-            "url": "http://localhost:8000/api"
+            "url": "http://localhost/api"
         }
     ],
     "paths": {
@@ -3530,7 +3530,7 @@
         },
         "/admin/faqs": {
             "get": {
-                "operationId": "admin.faq.index_83",
+                "operationId": "admin.faq.index_84",
                 "summary": "Ordered FAQ list with long-term caching (24 hours)",
                 "tags": [
                     "Faq"
@@ -3768,7 +3768,7 @@
         },
         "/admin/instructors": {
             "get": {
-                "operationId": "admin.instructor.index_78",
+                "operationId": "admin.instructor.index_79",
                 "summary": "Lists instructors with course counts, cached for 24 hours for public visitors",
                 "tags": [
                     "Instructor"
@@ -3860,7 +3860,7 @@
         },
         "/admin/instructors/{id}": {
             "get": {
-                "operationId": "admin.instructor.show_80",
+                "operationId": "admin.instructor.show_81",
                 "summary": "Instructor profile with course summaries",
                 "tags": [
                     "Instructor"
@@ -5233,6 +5233,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             },
@@ -5301,6 +5304,9 @@
                     },
                     "422": {
                         "$ref": "#/components/responses/ValidationException"
+                    },
+                    "403": {
+                        "$ref": "#/components/responses/AuthorizationException"
                     }
                 }
             },
@@ -6810,6 +6816,65 @@
                 }
             }
         },
+        "/task-attempts/{attempt}": {
+            "get": {
+                "operationId": "taskAttempt.show",
+                "tags": [
+                    "TaskAttempt"
+                ],
+                "parameters": [
+                    {
+                        "name": "attempt",
+                        "in": "path",
+                        "required": true,
+                        "description": "The attempt ID",
+                        "schema": {
+                            "type": "integer"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "`TaskAttemptDetailResource`",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "$ref": "#/components/schemas/TaskAttemptDetailResource"
+                                }
+                            }
+                        }
+                    },
+                    "403": {
+                        "description": "An error",
+                        "content": {
+                            "application/json": {
+                                "schema": {
+                                    "type": "object",
+                                    "properties": {
+                                        "message": {
+                                            "type": "string",
+                                            "description": "Error overview.",
+                                            "examples": [
+                                                ""
+                                            ]
+                                        }
+                                    },
+                                    "required": [
+                                        "message"
+                                    ]
+                                }
+                            }
+                        }
+                    },
+                    "404": {
+                        "$ref": "#/components/responses/ModelNotFoundException"
+                    },
+                    "401": {
+                        "$ref": "#/components/responses/AuthenticationException"
+                    }
+                }
+            }
+        },
         "/users/{user}": {
             "put": {
                 "operationId": "user.update",
@@ -7700,10 +7765,7 @@
                         "type": "number"
                     },
                     "students_count": {
-                        "type": [
-                            "string",
-                            "integer"
-                        ]
+                        "type": "integer"
                     },
                     "instructor": {
                         "type": [
@@ -9115,13 +9177,161 @@
                 ],
                 "title": "SubmitTaskRequest"
             },
+            "TaskAttemptDetailResource": {
+                "type": "object",
+                "properties": {
+                    "id": {
+                        "type": "integer"
+                    },
+                    "task_id": {
+                        "type": "integer"
+                    },
+                    "lesson_id": {
+                        "type": "integer"
+                    },
+                    "course_id": {
+                        "type": "integer"
+                    },
+                    "lesson_number": {
+                        "type": "integer"
+                    },
+                    "lesson_title": {
+                        "type": "string"
+                    },
+                    "course_title": {
+                        "type": "string"
+                    },
+                    "course_cover_image": {
+                        "type": [
+                            "string",
+                            "null"
+                        ]
+                    },
+                    "score": {
+                        "type": "integer"
+                    },
+                    "passed": {
+                        "type": "boolean"
+                    },
+                    "date": {
+                        "anyOf": [
+                            {
+                                "type": "string"
+                            },
+                            {
+                                "type": "string",
+                                "enum": [
+                                    ""
+                                ]
+                            }
+                        ]
+                    },
+                    "questions": {
+                        "type": "array",
+                        "items": {
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": [
+                                        "string",
+                                        "number"
+                                    ]
+                                },
+                                "question": {
+                                    "type": "string"
+                                },
+                                "options": {
+                                    "type": "array",
+                                    "items": {}
+                                },
+                                "student_answer": {},
+                                "is_correct": {
+                                    "type": "boolean"
+                                },
+                                "correct_answer": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "id",
+                                "question",
+                                "options",
+                                "student_answer",
+                                "is_correct",
+                                "correct_answer"
+                            ]
+                        }
+                    }
+                },
+                "required": [
+                    "id",
+                    "task_id",
+                    "lesson_id",
+                    "course_id",
+                    "lesson_number",
+                    "lesson_title",
+                    "course_title",
+                    "course_cover_image",
+                    "score",
+                    "passed",
+                    "date",
+                    "questions"
+                ],
+                "title": "TaskAttemptDetailResource"
+            },
             "TaskRequest": {
                 "type": "object",
                 "properties": {
                     "questions": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "mcq",
+                                        "true_false",
+                                        "open"
+                                    ]
+                                },
+                                "question": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "text": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "options": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "correct_answer": {
+                                    "type": "string"
+                                },
+                                "explanation": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ]
                         },
                         "minItems": 1
                     },
@@ -9160,6 +9370,9 @@
                     },
                     "max_attempts": {
                         "type": "integer"
+                    },
+                    "attempts_count": {
+                        "type": "integer"
                     }
                 },
                 "required": [
@@ -9167,7 +9380,8 @@
                     "lesson_id",
                     "questions",
                     "pass_percentage",
-                    "max_attempts"
+                    "max_attempts",
+                    "attempts_count"
                 ],
                 "title": "TaskResource"
             },
@@ -9487,7 +9701,50 @@
                     "questions": {
                         "type": "array",
                         "items": {
-                            "type": "string"
+                            "type": "object",
+                            "properties": {
+                                "id": {
+                                    "type": "string"
+                                },
+                                "type": {
+                                    "type": "string",
+                                    "enum": [
+                                        "mcq",
+                                        "true_false",
+                                        "open"
+                                    ]
+                                },
+                                "question": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "text": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                },
+                                "options": {
+                                    "type": "array",
+                                    "items": {
+                                        "type": "string"
+                                    }
+                                },
+                                "correct_answer": {
+                                    "type": "string"
+                                },
+                                "explanation": {
+                                    "type": [
+                                        "string",
+                                        "null"
+                                    ]
+                                }
+                            },
+                            "required": [
+                                "type"
+                            ]
                         },
                         "minItems": 1
                     },

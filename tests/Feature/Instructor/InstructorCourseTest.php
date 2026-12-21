@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Instructor;
 
 use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Instructor;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -323,5 +324,46 @@ class InstructorCourseTest extends TestCase
 
         $response->assertOk()
             ->assertJsonPath('title', 'تعديل إداري للعنوان التعليمي');
+    }
+
+    public function test_index_and_show_return_real_approved_enrollments_count_instead_of_marketing_students_count(): void
+    {
+        $this->courseA1->update(['students_count' => 1240]);
+
+        $pendingStudent = User::factory()->student()->create();
+        Enrollment::create([
+            'user_id' => $pendingStudent->id,
+            'course_id' => $this->courseA1->id,
+            'status' => 'pending',
+            'enrolled_at' => now(),
+        ]);
+
+        Sanctum::actingAs($this->instructorA);
+
+        $indexResponse = $this->getJson('/api/instructor/courses');
+        $indexResponse->assertOk();
+        $courseA1Data = collect($indexResponse->json('data'))->firstWhere('id', $this->courseA1->id);
+        $this->assertSame(0, $courseA1Data['students_count']);
+
+        $this->getJson("/api/instructor/courses/{$this->courseA1->id}")
+            ->assertOk()
+            ->assertJsonPath('students_count', 0);
+
+        $approvedStudent = User::factory()->student()->create();
+        Enrollment::create([
+            'user_id' => $approvedStudent->id,
+            'course_id' => $this->courseA1->id,
+            'status' => 'approved',
+            'enrolled_at' => now(),
+        ]);
+
+        $indexResponseAfter = $this->getJson('/api/instructor/courses');
+        $indexResponseAfter->assertOk();
+        $courseA1DataAfter = collect($indexResponseAfter->json('data'))->firstWhere('id', $this->courseA1->id);
+        $this->assertSame(1, $courseA1DataAfter['students_count']);
+
+        $this->getJson("/api/instructor/courses/{$this->courseA1->id}")
+            ->assertOk()
+            ->assertJsonPath('students_count', 1);
     }
 }

@@ -442,4 +442,109 @@ class TaskTest extends TestCase
         $res2->assertStatus(429)
             ->assertJsonStructure(['message', 'cooldown_remaining_minutes']);
     }
+
+    /**
+     * RED Test: TaskService grades option label string against numeric correct_answer (and index against string).
+     */
+    public function test_task_service_grades_option_label_string_when_correct_answer_is_numeric_index(): void
+    {
+        Sanctum::actingAs($this->student);
+
+        $course = Course::create([
+            'title' => 'Instructor Format Course',
+            'description' => 'Test',
+            'status' => 'published',
+            'is_public' => true,
+        ]);
+        $section = Section::create([
+            'course_id' => $course->id,
+            'title' => 'Section 1',
+            'order' => 1,
+        ]);
+        $lesson = Lesson::create([
+            'section_id' => $section->id,
+            'title' => 'Lesson 1',
+            'duration' => 300,
+            'order' => 1,
+        ]);
+        Task::create([
+            'lesson_id' => $lesson->id,
+            'questions' => [
+                [
+                    'id' => 1,
+                    'type' => 'mcq',
+                    'question' => 'اختر الإجابة الصحيحة',
+                    'options' => ['الإجابة الصحيحة', 'إجابة خاطئة'],
+                    'correct_answer' => 0,
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ]);
+        UserLessonProgress::create([
+            'user_id' => $this->student->id,
+            'lesson_id' => $lesson->id,
+            'watched_percent' => 100,
+            'completed' => false,
+        ]);
+
+        // Submitting option label string when correct_answer is index 0
+        $response = $this->postJson("/api/lessons/{$lesson->id}/task", [
+            'answers' => [1 => 'الإجابة الصحيحة'],
+        ]);
+
+        $response->assertOk()
+            ->assertJsonPath('score', 100)
+            ->assertJsonPath('passed', true)
+            ->assertJsonPath('results.1.correct', true);
+    }
+
+    /**
+     * RED Test (Spec 02): Unauthenticated or unenrolled student with empty/invalid payload gets 401/403, not 422.
+     */
+    public function test_zero_leakage_authorization_on_student_task_submit_with_empty_payload(): void
+    {
+        $privateCourse = Course::create([
+            'title' => 'Private Course',
+            'description' => 'Paid course',
+            'status' => 'published',
+            'is_public' => false,
+            'price' => 100,
+        ]);
+        $section = Section::create([
+            'course_id' => $privateCourse->id,
+            'title' => 'Section 1',
+            'order' => 1,
+        ]);
+        $privateLesson = Lesson::create([
+            'section_id' => $section->id,
+            'title' => 'Private Lesson',
+            'duration' => 300,
+            'order' => 1,
+            'is_preview' => false,
+        ]);
+        Task::create([
+            'lesson_id' => $privateLesson->id,
+            'questions' => [
+                [
+                    'id' => 1,
+                    'type' => 'mcq',
+                    'question' => 'Q1',
+                    'options' => ['A', 'B'],
+                    'correct_answer' => 0,
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ]);
+
+        // Guest gets 401, not 422
+        $this->postJson("/api/lessons/{$privateLesson->id}/task", [])
+            ->assertUnauthorized();
+
+        // Unenrolled student gets 403, not 422
+        Sanctum::actingAs($this->student);
+        $this->postJson("/api/lessons/{$privateLesson->id}/task", [])
+            ->assertForbidden();
+    }
 }

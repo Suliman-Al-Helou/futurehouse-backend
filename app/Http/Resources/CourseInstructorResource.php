@@ -30,7 +30,7 @@ class CourseInstructorResource extends JsonResource
             'target_audience' => $this->target_audience ?? [],
             'what_you_learn' => $this->what_you_learn ?? [],
             'rating' => $this->rating,
-            'students_count' => $this->approved_count ?? $this->students_count ?? 0,
+            'students_count' => (int) ($this->approved_count ?? 0),
             'instructor' => $this->whenLoaded('instructor', fn () => $this->instructor
                 ? ['id' => $this->instructor->id, 'name' => $this->instructor->name]
                 : null),
