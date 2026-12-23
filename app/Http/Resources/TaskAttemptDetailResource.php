@@ -24,7 +24,7 @@ final class TaskAttemptDetailResource extends JsonResource
         $course = $lesson?->section?->course;
 
         $rawQuestions = is_array($task?->questions) ? array_values($task->questions) : [];
-        $userAnswers = is_array($attempt->answers) ? $attempt->answers : [];
+        $userAnswers = $attempt->answers;
         $passed = (bool) $attempt->passed;
 
         $questions = [];
@@ -57,11 +57,11 @@ final class TaskAttemptDetailResource extends JsonResource
         return [
             'id' => (int) $attempt->id,
             'task_id' => (int) $attempt->task_id,
-            'lesson_id' => (int) ($lesson?->id ?? 0),
-            'course_id' => (int) ($course?->id ?? 0),
-            'lesson_number' => (int) ($lesson?->order ?? 0),
-            'lesson_title' => (string) ($lesson?->title ?? ''),
-            'course_title' => (string) ($course?->title ?? ''),
+            'lesson_id' => (int) ($lesson->id ?? 0),
+            'course_id' => (int) ($course->id ?? 0),
+            'lesson_number' => (int) ($lesson->order ?? 0),
+            'lesson_title' => (string) ($lesson->title ?? ''),
+            'course_title' => (string) ($course->title ?? ''),
             'course_cover_image' => $course?->cover_image,
             'score' => (int) $attempt->score,
             'passed' => $passed,

@@ -793,18 +793,6 @@ parameters:
 			path: app/Queries/StudentDashboardQuery.php
 
 		-
-			message: '#^Relation ''task'' is not found in App\\Models\\TaskAttempt model\.$#'
-			identifier: larastan.relationExistence
-			count: 1
-			path: app/Queries/StudentDashboardQuery.php
-
-		-
-			message: '#^Using nullsafe property access "\?\-\>title" on left side of \?\? is unnecessary\. Use \-\> instead\.$#'
-			identifier: nullsafe.neverNull
-			count: 2
-			path: app/Queries/StudentDashboardQuery.php
-
-		-
 			message: '#^Access to an undefined property App\\Models\\Enrollment\|Illuminate\\Database\\Eloquent\\Collection\<int, App\\Models\\Enrollment\>\:\:\$course\.$#'
 			identifier: property.notFound
 			count: 2
