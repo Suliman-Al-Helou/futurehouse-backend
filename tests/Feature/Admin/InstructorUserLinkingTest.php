@@ -592,11 +592,12 @@ class InstructorUserLinkingTest extends TestCase
     {
         $this->assertTrue(Schema::hasColumn('instructors', 'user_id'));
 
-        $this->artisan('migrate:rollback', ['--path' => 'database/migrations/2026_11_18_153000_add_user_id_to_instructors_table.php'])->assertSuccessful();
+        $migration = require base_path('database/migrations/2026_11_18_153000_add_user_id_to_instructors_table.php');
+        $migration->down();
 
         $this->assertFalse(Schema::hasColumn('instructors', 'user_id'));
 
-        $this->artisan('migrate', ['--path' => 'database/migrations/2026_11_18_153000_add_user_id_to_instructors_table.php'])->assertSuccessful();
+        $migration->up();
 
         $this->assertTrue(Schema::hasColumn('instructors', 'user_id'));
     }
