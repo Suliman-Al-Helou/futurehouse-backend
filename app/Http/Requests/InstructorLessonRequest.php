@@ -63,7 +63,7 @@ class InstructorLessonRequest extends FormRequest
             'title.min' => 'يجب أن يتكون عنوان الدرس من حرفين على الأقل',
             'title.max' => 'يجب ألا يتجاوز عنوان الدرس 255 حرفاً',
             'description.max' => 'يجب ألا يتجاوز وصف الدرس 5000 حرف',
-            'duration.integer' => 'مدة الدرس يجب أن تكون رقماً صحيحاً بالدقائق',
+            'duration.integer' => 'مدة الدرس يجب أن تكون رقماً صحيحاً بالثواني',
             'duration.min' => 'مدة الدرس يجب ألا تقل عن 0',
             'order.integer' => 'ترتيب الدرس يجب أن يكون رقماً صحيحاً',
             'order.min' => 'ترتيب الدرس يجب ألا يقل عن 0',

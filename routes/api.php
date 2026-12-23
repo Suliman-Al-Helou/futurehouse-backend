@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\Instructor\InstructorTaskController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ProgressController;
+use App\Http\Controllers\Api\TaskAttemptController;
 use App\Http\Controllers\Api\TaskController;
 use App\Http\Controllers\Api\UserController;
 use App\Http\Controllers\Api\ZoomMeetingController;
@@ -104,6 +105,7 @@ Route::middleware('auth:sanctum')->group(function () {
 
     Route::get('/lessons/{lesson}/task', [TaskController::class, 'show']);
     Route::post('/lessons/{lesson}/task', [TaskController::class, 'submit'])->middleware('throttle:task-submit');
+    Route::get('/task-attempts/{attempt}', [TaskAttemptController::class, 'show']);
     Route::get('/lessons/{lesson}', [LessonController::class, 'show']);
     Route::get('/zoom-meetings', [ZoomMeetingController::class, 'index']);
     Route::get('/zoom-meetings/attendance-summary', [ZoomMeetingController::class, 'attendanceSummary']);
@@ -123,7 +125,7 @@ Route::middleware(['auth:sanctum', 'role:instructor|admin', 'throttle:instructor
         // Courses
         Route::get('/courses', [InstructorCourseController::class, 'index']);
         Route::get('/courses/{course}', [InstructorCourseController::class, 'show']);
-        Route::put('/courses/{course}', [InstructorCourseController::class, 'update']);
+        Route::match(['PUT', 'PATCH', 'POST'], '/courses/{course}', [InstructorCourseController::class, 'update']);
         Route::get('/courses/{course}/students', [InstructorCourseController::class, 'students']);
         Route::get('/courses/{course}/youtube-videos', [InstructorCourseController::class, 'youtubeVideos']);
 

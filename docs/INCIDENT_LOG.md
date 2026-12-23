@@ -62,6 +62,36 @@
 - **Mechanical Guardrail**: Proposed Pre-Commit Branch Confirmation (`docs/TESTING_PROTOCOL.md`) and History-Changing Git Stop-Gate (`docs/FEATURE_WORKFLOW.md`).
 - **Retro Completed**: No
 
+### INC-002: Instructor Curriculum Tree Masked by Mocked `{ data: [...] }` Test vs `{ sections: [...] }` API
+- **Date**: 2026-12-15
+- **Area / Repo**: `Full-Stack` (`instructor-portal` / `InstructorSectionController`)
+- **Symptom**: `/instructor/courses/[id]` always showed `"لم تقم بإضافة أي فصول أو وحدات بعد"` even when sections existed or were newly created.
+- **Root Cause**: `getInstructorSections` checked `Array.isArray(data)` and `data.data` instead of `data.sections`, while `instructor-curriculum-and-tasks.test.ts` mocked `{ data: { data: [...] } }` and `instructor-portal` bypassed `api.generated.ts`.
+- **Resolution & Reference**: Aligned `getInstructorSections` with `operations["instructorSection.index"]` (`ADR 0022` / `ADR 0023`).
+- **Regression Test**: `frontend-course/src/features/instructor-portal/__tests__/instructor-curriculum-and-tasks.test.ts`, `frontend-course/src/types/__tests__/contract-audit.test.ts`.
+- **Mechanical Guardrail**: OpenAPI type-level contract tests in `contract-audit.test.ts`.
+- **Retro Completed**: Yes
+
+### INC-004: 3-Way Task Schema & Grading Mismatch (`0%` Score) + Pre-Authorization Validation Leakage
+- **Date**: 2026-12-15
+- **Area / Repo**: `Full-Stack` (`TaskResource`, `TaskService`, `TaskRequest`, `UpdateTaskRequest`, `SubmitTaskRequest`, `TaskSection`)
+- **Symptom**: Instructor-created MCQ tasks graded `0%` when submitted from `TaskSection`; `attempts_count` was missing from `TaskResource`; unauthorized callers got `422` instead of `403`.
+- **Root Cause**: `InstructorLessonTaskEditor` saved `question` + numeric `correct_answer`, `TaskSection` submitted option text, `TaskService` only matched strict string/index equality, and FormRequests returned `authorize(): true`.
+- **Resolution & Reference**: Normalized `TaskResource` (with `attempts_count`), updated `TaskService::isAnswerCorrect`, added `question` fallback in `TaskSection`, and enforced `Gate::allows` in FormRequest `authorize()`.
+- **Regression Test**: `tests/Feature/Instructor/InstructorTaskTest.php`, `tests/Feature/TaskTest.php`.
+- **Mechanical Guardrail**: Backend Pest feature tests (`InstructorTaskTest`, `TaskTest`).
+- **Retro Completed**: Yes
+
+### INC-005: Unconfigured HTTP Host Crash in `next/image` After Cover Upload + `PUT` Multipart Spec Drift
+- **Date**: 2026-12-15
+- **Area / Repo**: `Full-Stack` (`next.config.ts`, `instructor-portal`, `routes/api.php`)
+- **Symptom**: Uploading a cover image locally stored `http://localhost/storage/...` and crashed `/instructor/courses/[id]` into `error.tsx`; route only accepted `PUT` instead of `Spec 03` `POST` + `_method: PUT`.
+- **Root Cause**: `next.config.ts` only allowed `https` remotePatterns and `<Image>` omitted `unoptimized` for local HTTP URLs; frontend sent `PUT FormData` with manual `Content-Type`.
+- **Resolution & Reference**: Enabled `Route::match(['PUT', 'PATCH', 'POST'], ...)` (`Spec 03`), updated frontend upload to `POST` + `_method: PUT`, allowed `http://localhost` / `127.0.0.1` in `next.config.ts`, and added `unoptimized`.
+- **Regression Test**: `tests/Feature/Instructor/InstructorCourseMetadataUpdateTest.php`, `frontend-course/src/features/instructor-portal/__tests__/instructor-mutations-and-students.test.ts`.
+- **Mechanical Guardrail**: `RoleEndpointMatrixTest` + `instructor-mutations-and-students.test.ts`.
+- **Retro Completed**: Yes
+
 ---
 
 ## Open

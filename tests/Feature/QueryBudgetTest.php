@@ -144,6 +144,44 @@ final class QueryBudgetTest extends TestCase
         );
     }
 
+    public function test_my_courses_query_count_does_not_grow_with_enrollments(): void
+    {
+        $student = User::factory()->student()->create();
+        Sanctum::actingAs($student);
+
+        $createEnrolledCourse = function () use ($student): void {
+            $course = Course::factory()->create(['status' => 'published']);
+            $section = Section::factory()->create(['course_id' => $course->id]);
+            Lesson::factory()->create(['section_id' => $section->id]);
+            Enrollment::create([
+                'user_id' => $student->id,
+                'course_id' => $course->id,
+                'status' => 'approved',
+            ]);
+        };
+
+        $createEnrolledCourse();
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $small = $this->getJson('/api/my-courses');
+        $small->assertOk()->assertJsonCount(1);
+        $smallCount = count(DB::getQueryLog());
+
+        DB::disableQueryLog();
+        for ($i = 0; $i < 11; $i++) {
+            $createEnrolledCourse();
+        }
+
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $large = $this->getJson('/api/my-courses');
+        $large->assertOk()->assertJsonCount(12);
+        $largeCount = count(DB::getQueryLog());
+
+        $this->assertLessThanOrEqual(8, $smallCount);
+        $this->assertSame($smallCount, $largeCount, 'My Courses query count grew with enrollment count');
+    }
+
     public function test_lesson_view_query_budget_is_bounded(): void
     {
         $student = User::factory()->student()->create();

@@ -155,13 +155,9 @@ final class TaskService
 
                 $gradableCount++;
                 $correct = $q['correct_answer'] ?? '';
+                $options = is_array($q['options'] ?? null) ? array_values($q['options']) : [];
 
-                $isCorrect = false;
-                if (is_numeric($userAns) && is_numeric($correct)) {
-                    $isCorrect = (int) $userAns === (int) $correct;
-                } elseif (is_scalar($userAns)) {
-                    $isCorrect = strtolower(trim((string) $userAns)) === strtolower(trim((string) $correct));
-                }
+                $isCorrect = self::isAnswerCorrect($userAns, $correct, $options);
 
                 if ($isCorrect) {
                     $correctCount++;
@@ -223,5 +219,37 @@ final class TaskService
                 ],
             ];
         });
+    }
+
+    /**
+     * Grade a student answer against either numeric index or option label string.
+     *
+     * @param  array<int, mixed>  $options
+     */
+    public static function isAnswerCorrect(mixed $userAns, mixed $correct, array $options): bool
+    {
+        if (is_numeric($userAns) && is_numeric($correct)) {
+            return (int) $userAns === (int) $correct;
+        }
+
+        if (is_numeric($correct) && is_scalar($userAns)) {
+            $expectedOption = $options[(int) $correct] ?? null;
+            if ($expectedOption !== null && is_scalar($expectedOption)) {
+                return mb_strtolower(trim((string) $userAns)) === mb_strtolower(trim((string) $expectedOption));
+            }
+        }
+
+        if (is_numeric($userAns) && is_scalar($correct)) {
+            $selectedOption = $options[(int) $userAns] ?? null;
+            if ($selectedOption !== null && is_scalar($selectedOption)) {
+                return mb_strtolower(trim((string) $selectedOption)) === mb_strtolower(trim((string) $correct));
+            }
+        }
+
+        if (is_scalar($userAns) && is_scalar($correct)) {
+            return mb_strtolower(trim((string) $userAns)) === mb_strtolower(trim((string) $correct));
+        }
+
+        return false;
     }
 }

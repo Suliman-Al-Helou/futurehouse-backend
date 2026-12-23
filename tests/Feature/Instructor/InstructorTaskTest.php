@@ -397,4 +397,152 @@ class InstructorTaskTest extends TestCase
         // Prove task was NOT deleted
         $this->assertDatabaseHas('tasks', ['id' => $task->id]);
     }
+
+    /**
+     * RED Test: TaskResource returns real attempts_count and normalizes Admin/Seeder questions.
+     */
+    public function test_task_resource_returns_attempts_count_and_normalizes_seeder_questions(): void
+    {
+        $task = Task::create([
+            'lesson_id' => $this->lessonA->id,
+            'questions' => [
+                [
+                    'id' => 1,
+                    'type' => 'mcq',
+                    'text' => 'ما هو Laravel؟',
+                    'options' => ['إطار عمل PHP', 'قاعدة بيانات'],
+                    'correct_answer' => 'إطار عمل PHP',
+                ],
+                [
+                    'id' => 2,
+                    'type' => 'true_false',
+                    'text' => 'PHP لغة مترجمة؟',
+                    'options' => ['true', 'false'],
+                    'correct_answer' => 'false',
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ]);
+
+        TaskAttempt::create([
+            'task_id' => $task->id,
+            'user_id' => $this->student->id,
+            'answers' => [1 => 0, 2 => 1],
+            'score' => 100,
+            'passed' => true,
+            'attempt_number' => 1,
+        ]);
+
+        $otherStudent = User::factory()->create();
+        $otherStudent->assignRole('student');
+        TaskAttempt::create([
+            'task_id' => $task->id,
+            'user_id' => $otherStudent->id,
+            'answers' => [1 => 1, 2 => 0],
+            'score' => 0,
+            'passed' => false,
+            'attempt_number' => 1,
+        ]);
+
+        Sanctum::actingAs($this->instructorA);
+
+        $response = $this->getJson("/api/instructor/lessons/{$this->lessonA->id}/task");
+
+        $response->assertOk()
+            ->assertJsonPath('attempts_count', 2)
+            ->assertJsonPath('questions.0.question', 'ما هو Laravel؟')
+            ->assertJsonPath('questions.0.correct_answer', 0)
+            ->assertJsonPath('questions.1.question', 'PHP لغة مترجمة؟')
+            ->assertJsonPath('questions.1.correct_answer', 1);
+
+        $this->assertIsInt($response->json('questions.0.correct_answer'));
+        $this->assertIsInt($response->json('questions.1.correct_answer'));
+    }
+
+    /**
+     * RED Test (Spec 02): Zero-leakage authorization on POST/PUT instructor task endpoints with invalid/empty payload.
+     */
+    public function test_zero_leakage_authorization_on_instructor_task_mutations_with_invalid_payload(): void
+    {
+        Task::create([
+            'lesson_id' => $this->lessonA->id,
+            'questions' => [
+                [
+                    'id' => 'q1',
+                    'type' => 'mcq',
+                    'question' => 'سؤال',
+                    'options' => ['أ', 'ب'],
+                    'correct_answer' => 0,
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ]);
+
+        // Unauthenticated gets 401, not 422
+        $this->postJson("/api/instructor/lessons/{$this->lessonA->id}/task", [])
+            ->assertUnauthorized();
+        $this->putJson("/api/instructor/lessons/{$this->lessonA->id}/task", [])
+            ->assertUnauthorized();
+
+        // Unauthorized instructor gets 403, not 422
+        Sanctum::actingAs($this->instructorB);
+        $this->postJson("/api/instructor/lessons/{$this->lessonA->id}/task", [])
+            ->assertForbidden();
+        $this->putJson("/api/instructor/lessons/{$this->lessonA->id}/task", [])
+            ->assertForbidden();
+    }
+
+    /**
+     * RED Test: TaskRequest and UpdateTaskRequest validate nested questions.* item structure.
+     */
+    public function test_create_and_update_task_validate_nested_question_structure(): void
+    {
+        Sanctum::actingAs($this->instructorA);
+
+        $invalidPayload = [
+            'questions' => [
+                [
+                    'id' => 'q1',
+                    // missing type, question/text, options, correct_answer
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ];
+
+        $this->postJson("/api/instructor/lessons/{$this->lessonA->id}/task", $invalidPayload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'questions.0.type',
+                'questions.0.question',
+                'questions.0.options',
+                'questions.0.correct_answer',
+            ]);
+
+        Task::create([
+            'lesson_id' => $this->lessonA->id,
+            'questions' => [
+                [
+                    'id' => 'q1',
+                    'type' => 'mcq',
+                    'question' => 'سؤال أولي',
+                    'options' => ['أ', 'ب'],
+                    'correct_answer' => 0,
+                ],
+            ],
+            'pass_percentage' => 70,
+            'max_attempts' => 3,
+        ]);
+
+        $this->putJson("/api/instructor/lessons/{$this->lessonA->id}/task", $invalidPayload)
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors([
+                'questions.0.type',
+                'questions.0.question',
+                'questions.0.options',
+                'questions.0.correct_answer',
+            ]);
+    }
 }

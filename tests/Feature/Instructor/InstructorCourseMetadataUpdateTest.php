@@ -340,4 +340,25 @@ class InstructorCourseMetadataUpdateTest extends TestCase
         // First image was pruned from disk
         Storage::disk('public')->assertMissing($firstStoredPath);
     }
+
+    public function test_course_update_route_accepts_put_patch_and_post_methods(): void
+    {
+        Sanctum::actingAs($this->instructorA);
+
+        $this->post("/api/instructor/courses/{$this->courseA1->id}", [
+            '_method' => 'PUT',
+            'title' => 'تحديث عبر POST مع _method',
+        ])->assertStatus(200)
+            ->assertJsonPath('title', 'تحديث عبر POST مع _method');
+
+        $this->patchJson("/api/instructor/courses/{$this->courseA1->id}", [
+            'title' => 'تحديث عبر PATCH',
+        ])->assertStatus(200)
+            ->assertJsonPath('title', 'تحديث عبر PATCH');
+
+        $this->postJson("/api/instructor/courses/{$this->courseA1->id}", [
+            'title' => 'تحديث عبر POST مباشر',
+        ])->assertStatus(200)
+            ->assertJsonPath('title', 'تحديث عبر POST مباشر');
+    }
 }

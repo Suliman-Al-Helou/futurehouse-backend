@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Requests;
 
+use App\Models\Lesson;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 class SubmitTaskRequest extends FormRequest
@@ -16,7 +18,21 @@ class SubmitTaskRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        $lesson = $this->route('lesson');
+        if (! $lesson instanceof Lesson) {
+            return true;
+        }
+
+        if (! $lesson->task()->exists()) {
+            return true; // Let controller return 404
+        }
+
+        $course = $lesson->section?->course;
+        if (! $course || $course->status === 'draft') {
+            return true; // Let controller return 404
+        }
+
+        return Gate::allows('watchLesson', [$course, $lesson]);
     }
 
     /**

@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Task extends Model
 {
@@ -18,14 +20,22 @@ class Task extends Model
         'questions' => 'array',
     ];
 
-    // المهمة تنتمي لدرس
-    public function lesson()
+    /**
+     * المهمة تنتمي لدرس
+     *
+     * @return BelongsTo<Lesson, $this>
+     */
+    public function lesson(): BelongsTo
     {
         return $this->belongsTo(Lesson::class);
     }
 
-    // محاولات الطلاب
-    public function attempts()
+    /**
+     * محاولات الطلاب
+     *
+     * @return HasMany<TaskAttempt, $this>
+     */
+    public function attempts(): HasMany
     {
         return $this->hasMany(TaskAttempt::class);
     }

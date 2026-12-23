@@ -12,22 +12,26 @@ use Illuminate\Support\Facades\DB;
 
 final class StudentDashboardQuery
 {
-    // Legacy estimate kept as-is (see debt in ai-context.md).
-    private const MINUTES_PER_COMPLETED_LESSON = 30;
+    private const MAX_EXAM_RESULTS = 50;
 
     /**
      * @return array{
      *     stats: array<string, int>,
-     *     exam_results: list<array{lesson: string, course: string, score: int, passed: bool, date: string}>,
+     *     exam_results: list<array{attempt_id: int, lesson_id: int, course_id: int, lesson_number: int, lesson: string, course: string, score: int, passed: bool, date: string}>,
      *     pass_rate: int
      * }
      */
     public function forUser(User $user): array
     {
-        $completedLessons = UserLessonProgress::query()
-            ->where('user_id', $user->id)
-            ->where('completed', true)
-            ->count();
+        $progressTotals = DB::table('user_lesson_progress as p')
+            ->join('lessons as l', 'l.id', '=', 'p.lesson_id')
+            ->where('p.user_id', $user->id)
+            ->where('p.completed', true)
+            ->selectRaw('COUNT(*) as completed_lessons, COALESCE(SUM(l.duration), 0) as total_seconds')
+            ->first();
+
+        $completedLessons = (int) ($progressTotals->completed_lessons ?? 0);
+        $totalSeconds = (int) ($progressTotals->total_seconds ?? 0);
 
         [$examResults, $passRate] = $this->examResults($user->id);
 
@@ -35,7 +39,7 @@ final class StudentDashboardQuery
             'stats' => [
                 'enrolled_courses' => $this->approvedEnrollmentsCount($user->id),
                 'completed_lessons' => $completedLessons,
-                'learning_hours' => (int) round(($completedLessons * self::MINUTES_PER_COMPLETED_LESSON) / 60),
+                'learning_hours' => (int) round($totalSeconds / 3600),
                 'completed_courses' => $this->completedCoursesCount($user->id),
                 'streak' => $this->streak($user->id),
             ],
@@ -73,25 +77,38 @@ final class StudentDashboardQuery
             ->count();
     }
 
-    /** @return array{0: list<array{lesson: string, course: string, score: int, passed: bool, date: string}>, 1: int} */
+    /** @return array{0: list<array{attempt_id: int, lesson_id: int, course_id: int, lesson_number: int, lesson: string, course: string, score: int, passed: bool, date: string}>, 1: int} */
     private function examResults(int $userId): array
     {
         $attempts = TaskAttempt::query()
             ->where('user_id', $userId)
             ->with('task.lesson.section.course')
             ->latest()
+            ->limit(self::MAX_EXAM_RESULTS)
             ->get();
 
         $rows = $attempts->map(static fn (TaskAttempt $a): array => [
-            'lesson' => $a->task?->lesson?->title ?? '',
-            'course' => $a->task?->lesson?->section?->course?->title ?? '',
+            'attempt_id' => (int) $a->id,
+            'lesson_id' => (int) ($a->task?->lesson->id ?? 0),
+            'course_id' => (int) ($a->task?->lesson?->section?->course->id ?? 0),
+            'lesson_number' => (int) ($a->task?->lesson->order ?? 0),
+            'lesson' => $a->task?->lesson->title ?? '',
+            'course' => $a->task?->lesson?->section?->course->title ?? '',
             'score' => (int) $a->score,
             'passed' => (bool) $a->passed,
             'date' => $a->created_at?->format('Y/n/j') ?? '',
         ])->values()->all();
 
-        $passRate = $attempts->isNotEmpty()
-            ? (int) round(($attempts->where('passed', true)->count() / $attempts->count()) * 100)
+        $passTotals = TaskAttempt::query()
+            ->where('user_id', $userId)
+            ->selectRaw('COUNT(*) as total, COALESCE(SUM(CASE WHEN passed THEN 1 ELSE 0 END), 0) as passed_count')
+            ->first();
+
+        $totalAttempts = (int) ($passTotals->total ?? 0);
+        $passedAttempts = (int) ($passTotals->passed_count ?? 0);
+
+        $passRate = $totalAttempts > 0
+            ? (int) round(($passedAttempts / $totalAttempts) * 100)
             : 0;
 
         return [$rows, $passRate];
