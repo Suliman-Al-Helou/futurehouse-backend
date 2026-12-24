@@ -52,6 +52,23 @@
 
 ## Recorded Incidents
 
+### INC-006 — SUL-48 progress visibility and query growth
+
+- **Date**: 2026-12-24
+- **Area / Repo**: backendCourse, student in-progress lessons.
+- **Symptom**: A paid lesson remained in the list after enrollment deletion. A per-item authorization fix executed 7 statements for one paid lesson and 64 for thirty.
+- **Root Cause**: Progress was treated as current permission. Per-item enrollment and prerequisite checks then scaled with list length.
+- **Fix**: Filter accessible lesson IDs before limiting results. Use the same approved enrollment query and evaluate previous-lesson completion within each course in curriculum order.
+- **Mechanical Guardrail**: MyCoursesAndInProgressEdgeTest covers revocation, isolation, order and watch policy parity. QueryBudgetTest verifies returned IDs, at most eight statements and at most one extra statement for thirty lessons.
+
+### INC-007 — SUL-48 worktree loaded the original checkout
+
+- **Date**: 2026-12-24
+- **Symptom**: A controller change appeared ineffective after temporary worktree loss.
+- **Root Cause**: The shared vendor link resolved the original controller, confirmed via ReflectionClass.
+- **Fix**: Relocate to persistent storage, install from composer.lock and restore the lost regression test.
+- **Mechanical Guardrail**: Compare reflected controller, policy, lesson and test base paths with the worktree root before running tests. Verified manually in this recovery. No CI path assertion is installed.
+
 ### INC-001: Unchecked Branch Before Commit & Unapproved History Rewrite
 - **Date**: 2026-11-30
 - **Area / Repo**: `frontend-course` (`frontend-course-qa-docs` worktree)

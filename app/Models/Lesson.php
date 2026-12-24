@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Query\Builder;
 
 class Lesson extends Model
 {
@@ -65,6 +66,32 @@ class Lesson extends Model
     public function isPreview(): bool
     {
         return (bool) $this->is_preview;
+    }
+
+    /** Match previousLesson ordering, including ties across sections and lessons. */
+    public static function unlockedLessonIds(User $user): Builder
+    {
+        // Keep every prerequisite in a candidate course, even lessons without progress.
+        $courses = UserLessonProgress::query()
+            ->join('lessons', 'lessons.id', '=', 'user_lesson_progress.lesson_id')
+            ->join('sections', 'sections.id', '=', 'lessons.section_id')
+            ->where('user_lesson_progress.user_id', $user->id)
+            ->where('user_lesson_progress.completed', false)
+            ->select('sections.course_id');
+
+        $sequence = self::query()
+            ->whereIn('sections.course_id', $courses)
+            ->join('sections', 'sections.id', '=', 'lessons.section_id')
+            ->select('lessons.id')
+            ->selectRaw('lag(lessons.id) over (partition by sections.course_id
+                order by sections."order", sections.id, lessons."order", lessons.id) as previous_id');
+
+        return self::query()->getQuery()->newQuery()
+            ->fromSub($sequence, 'sequence')
+            ->select('sequence.id')
+            ->whereNull('previous_id')
+            ->orWhereIn('previous_id', UserLessonProgress::query()
+                ->select('lesson_id')->where('user_id', $user->id)->where('completed', true));
     }
 
     public function previousLesson(): ?Lesson
