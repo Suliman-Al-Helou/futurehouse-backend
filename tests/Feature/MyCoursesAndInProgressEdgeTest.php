@@ -75,6 +75,39 @@ class MyCoursesAndInProgressEdgeTest extends TestCase
         }
     }
 
+    public function test_in_progress_includes_nullable_course_cover_image(): void
+    {
+        $student = User::factory()->student()->create();
+        $withCover = Course::factory()->free()->create(['cover_image' => 'https://cdn.example.com/cover.jpg']);
+        $withoutCover = Course::factory()->free()->create(['cover_image' => null]);
+
+        $lessonWithCover = Lesson::factory()->for(Section::factory()->for($withCover))->create(['order' => 1]);
+        $lessonWithoutCover = Lesson::factory()->for(Section::factory()->for($withoutCover))->create(['order' => 1]);
+
+        UserLessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $lessonWithoutCover->id,
+            'watched_percent' => 20,
+            'completed' => false,
+        ]);
+        $this->travel(1)->minutes();
+        UserLessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $lessonWithCover->id,
+            'watched_percent' => 45,
+            'completed' => false,
+        ]);
+
+        Sanctum::actingAs($student);
+
+        $this->getJson('/api/lessons/in-progress')
+            ->assertOk()
+            ->assertJsonPath('0.id', $lessonWithCover->id)
+            ->assertJsonPath('0.course.cover_image', 'https://cdn.example.com/cover.jpg')
+            ->assertJsonPath('1.id', $lessonWithoutCover->id)
+            ->assertJsonPath('1.course.cover_image', null);
+    }
+
     public function test_revoked_paid_enrollment_removes_unfinished_lesson(): void
     {
         $student = User::factory()->student()->create();

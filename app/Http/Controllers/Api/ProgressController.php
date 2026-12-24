@@ -99,6 +99,7 @@ class ProgressController extends Controller
                 'course' => [
                     'id' => $course->id,
                     'title' => $course->title,
+                    'cover_image' => $course->cover_image,
                 ],
                 'section' => [
                     'id' => $section->id,
