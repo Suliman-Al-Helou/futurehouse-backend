@@ -8,6 +8,7 @@ use App\Models\Course;
 use App\Models\Enrollment;
 use App\Models\Lesson;
 use App\Models\UserLessonProgress;
+use App\Policies\CoursePolicy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -67,7 +68,7 @@ class ProgressController extends Controller
      * GET /api/lessons/in-progress
      * يجلب الدروس قيد المتابعة للطالب (غير مكتملة ونسبة مشاهدتها > 0) دفعة واحدة
      */
-    public function inProgress(Request $request): JsonResponse
+    public function inProgress(Request $request, CoursePolicy $policy): JsonResponse
     {
         $userId = $request->user()->id;
 
@@ -75,8 +76,10 @@ class ProgressController extends Controller
             ->where('user_id', $userId)
             ->where('completed', false)
             ->where('watched_percent', '>', 0)
+            ->whereIn('lesson_id', $policy->watchableLessons($request->user()))
             ->with(['lesson.section.course'])
             ->latest('updated_at')
+            ->orderByDesc('id')
             ->limit(30)
             ->get();
 
@@ -93,9 +96,12 @@ class ProgressController extends Controller
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'watched_percent' => (float) $item->watched_percent,
+                'last_position' => (int) $item->last_position,
+                'duration_seconds' => $lesson->duration !== null ? (int) $lesson->duration : null,
                 'course' => [
                     'id' => $course->id,
                     'title' => $course->title,
+                    'cover_image' => $course->cover_image,
                 ],
                 'section' => [
                     'id' => $section->id,

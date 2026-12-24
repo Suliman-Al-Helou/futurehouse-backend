@@ -25,6 +25,32 @@ final class QueryBudgetTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_continue_learning_query_count_stays_bounded_for_thirty_paid_courses(): void
+    {
+        $student = User::factory()->student()->create();
+        Sanctum::actingAs($student);
+        $ids = [];
+        $counts = [];
+        foreach (range(1, 30) as $n) {
+            $course = Course::factory()->create(['is_public' => false, 'price' => 99]);
+            $lesson = Lesson::factory()->for(Section::factory()->for($course))->create(['order' => 1]);
+            Enrollment::create(['course_id' => $course->id, 'user_id' => $student->id, 'status' => 'approved', 'enrolled_at' => now()]);
+            UserLessonProgress::create(['user_id' => $student->id, 'lesson_id' => $lesson->id, 'watched_percent' => 20, 'completed' => false]);
+            $ids[] = $lesson->id;
+            if ($n === 1 || $n === 30) {
+                DB::flushQueryLog();
+                DB::enableQueryLog();
+                $response = $this->getJson('/api/lessons/in-progress')->assertOk();
+                DB::disableQueryLog();
+                $counts[] = count(DB::getQueryLog());
+                $this->assertEqualsCanonicalizing($ids, $response->collect()->pluck('id')->all());
+            }
+        }
+
+        $this->assertLessThanOrEqual(8, $counts[1], 'Queries for 1 and 30 lessons: '.implode(', ', $counts));
+        $this->assertLessThanOrEqual($counts[0] + 1, $counts[1], 'Queries for 1 and 30 lessons: '.implode(', ', $counts));
+    }
+
     public function test_prevent_lazy_loading_is_enforced_in_testing(): void
     {
         $this->assertTrue(Model::preventsLazyLoading(), 'Model::preventLazyLoading must be enabled in testing/local');

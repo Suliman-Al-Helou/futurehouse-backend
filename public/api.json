@@ -6094,6 +6094,18 @@
                                             "watched_percent": {
                                                 "type": "number"
                                             },
+                                            "last_position": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
+                                            "duration_seconds": {
+                                                "type": [
+                                                    "integer",
+                                                    "null"
+                                                ]
+                                            },
                                             "course": {
                                                 "type": "object",
                                                 "properties": {
@@ -6102,11 +6114,18 @@
                                                     },
                                                     "title": {
                                                         "type": "string"
+                                                    },
+                                                    "cover_image": {
+                                                        "type": [
+                                                            "string",
+                                                            "null"
+                                                        ]
                                                     }
                                                 },
                                                 "required": [
                                                     "id",
-                                                    "title"
+                                                    "title",
+                                                    "cover_image"
                                                 ]
                                             },
                                             "section": {
@@ -6129,6 +6148,8 @@
                                             "id",
                                             "title",
                                             "watched_percent",
+                                            "last_position",
+                                            "duration_seconds",
                                             "course",
                                             "section"
                                         ]
