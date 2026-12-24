@@ -75,6 +75,41 @@ class MyCoursesAndInProgressEdgeTest extends TestCase
         }
     }
 
+    public function test_in_progress_includes_playback_position_and_duration_seconds(): void
+    {
+        $student = User::factory()->student()->create();
+        $timed = Lesson::factory()->for(Section::factory()->for(Course::factory()->free()))->create(['order' => 1, 'duration' => 600]);
+        $untimed = Lesson::factory()->for(Section::factory()->for(Course::factory()->free()))->create(['order' => 1, 'duration' => 0]);
+
+        UserLessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $untimed->id,
+            'watched_percent' => 30,
+            'last_position' => 0,
+            'completed' => false,
+        ]);
+        $this->travel(1)->minutes();
+        UserLessonProgress::create([
+            'user_id' => $student->id,
+            'lesson_id' => $timed->id,
+            'watched_percent' => 65,
+            'last_position' => 120,
+            'completed' => false,
+        ]);
+
+        Sanctum::actingAs($student);
+
+        $this->getJson('/api/lessons/in-progress')
+            ->assertOk()
+            ->assertJsonPath('0.id', $timed->id)
+            ->assertJsonPath('0.watched_percent', 65)
+            ->assertJsonPath('0.last_position', 120)
+            ->assertJsonPath('0.duration_seconds', 600)
+            ->assertJsonPath('1.id', $untimed->id)
+            ->assertJsonPath('1.last_position', 0)
+            ->assertJsonPath('1.duration_seconds', 0);
+    }
+
     public function test_in_progress_includes_nullable_course_cover_image(): void
     {
         $student = User::factory()->student()->create();

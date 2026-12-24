@@ -96,6 +96,8 @@ class ProgressController extends Controller
                 'id' => $lesson->id,
                 'title' => $lesson->title,
                 'watched_percent' => (float) $item->watched_percent,
+                'last_position' => $item->last_position !== null ? (int) $item->last_position : null,
+                'duration_seconds' => $lesson->duration !== null ? (int) $lesson->duration : null,
                 'course' => [
                     'id' => $course->id,
                     'title' => $course->title,
